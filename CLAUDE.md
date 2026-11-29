@@ -43,15 +43,15 @@ Enerji: LED gücü duty ile doğrusal kabul edilir; akıllı güç = Σ (parlakl
 
 ## Mevcut durum: web arayüzü
 
-Web arayüzü `v0.4-demo` sürümüyle yayında (26 Kasım): LLM asistanı LUMA dahil. Hocaya `v0.2-demo` inceleme için gönderilmişti; `v0.3` iki sütunlu düzeni, `v0.4` LUMA'yı ekledi.
+Web arayüzü `v0.5-demo` sürümüyle yayında (29 Kasım): LLM asistanı LUMA ve yenilenen sistem istemi dahil. Hocaya `v0.2-demo` inceleme için gönderilmişti; `v0.3` iki sütunlu düzeni, `v0.4` LUMA'yı ekledi.
 
 |  |  |
 | --- | --- |
 | Canlı site | [akilli-aydinlatma.vercel.app](https://akilli-aydinlatma.vercel.app) (Vercel, `main`'den otomatik yayın) |
 | Repo | [MaydinKanadasi/akilli-aydinlatma](https://github.com/MaydinKanadasi/akilli-aydinlatma) (açık), yerelde `~/Projects/akilli-aydinlatma` |
 | Teknoloji | React 19 + Vite 8 + TypeScript 6, düz CSS, grafikler kendi SVG kodumuz (kütüphane yok) |
-| Sürümler | `v0.1-demo` (temel demo), `v0.2-demo` (görsel revizyon), `v0.3-demo` (iki sütunlu düzen), `v0.4-demo` (LLM asistanı LUMA) |
-| Son PR'lar | #14 test vektörü betiği, #15 LLM asistanı LUMA, #16 README, #17 develop → main (v0.4) |
+| Sürümler | `v0.1-demo` (temel demo), `v0.2-demo` (görsel revizyon), `v0.3-demo` (iki sütunlu düzen), `v0.4-demo` (LLM asistanı LUMA), `v0.5-demo` (LUMA'nın yeni sistem istemi) |
+| Son PR'lar | #14 test vektörü betiği, #15 LLM asistanı LUMA, #16 README, #17 develop → main (v0.4), #18 LUMA sistem istemi, #19 develop → main (v0.5) |
 
 **Özellikler:** gerçekçi yol sahnesi (gece/gündüz, kaldırım, ışık konisi ve halkası, yürüyen yaya, farlı araç), hız kaydırıcısı ve hazır butonlar, duraklat / tek adım / 1x-5x-10x, yola tıklayıp sürükleme, enerji paneli, son ~30 sn'lik zaman grafikleri, osiloskop görünümlü PWM paneli, geniş ekranda iki sütunlu düzen.
 
@@ -128,6 +128,8 @@ Aynı çalışmanın iki derste sunulacağı iki hocaya da bildirilmeli (yapıld
 - **Unity istemcisi:** `UnityWebRequest` ile canlı siteye (`https://akilli-aydinlatma.vercel.app/api/chat`) istek atar; masaüstü derlemesinde CORS gerekmez. Anahtar Unity'de de tutulmaz.
 - **Model:** Ücretsiz katman. Birincil: Groq; kayıtta kredi kartı istemiyor, kullanım dakika/gün başına sınırlarla kısıtlı, ödeme bilgisi girilmedikçe ücret yok ([kaynak](https://community.groq.com/t/is-there-a-free-tier-and-what-are-its-limits/790)). OpenAI uyumlu API. Yedek: Google Gemini'nin uygun ülkelerde ücretsiz katmanı ([kaynak](https://ai.google.dev/gemini-api/docs/rate-limits)). Servis tek ayarla (`LLM_PROVIDER`) değiştirilebilir yazılır. Model adı, tool calling desteği ve güncel sınırlar uygulama anında kontrol edilir; ücretsiz katman koşulları değişebilir.
 - **Model seçimi (26 Kasım):** Varsayılan `llama-3.3-70b-versatile` bu Groq hesabında yok (`model_not_found`). Sunucu bu durumda `GET /openai/v1/models` ile hesabın listesini alıp `openai/gpt-oss-120b` → `openai/gpt-oss-20b` → `llama-3.1-8b-instant` sırasıyla ilk uygun olana geçer ve sunucu örneği boyunca hatırlar. Kalıcı seçim için Vercel'e `GROQ_MODEL` (Config türünde) eklenebilir. Cevaptaki `model` alanı kullanılan modeli gösterir.
+- **Sistem istemi (29 Kasım, web PR #18, `v0.5-demo`):** "Sen LUMA'sın" kalıbı modelin "Ben Sen LUMA" demesine yol açıyordu; kimlik üçüncü şahısla tanımlanır. İstemde LUMA'nın kimliği (adı lümenden, Unity'deki robot, yapabildikleri), proje, tasarımdaki donanım, iki ders ve 6 kuralın gerekçeleri var; ekip/hoca adlarını bilmez, uydurmaz. Üslup kullanıcı seçimiyle resmi ve öğretici ("siz"), en fazla 3 cümle, sesli okunduğu için kısaltma yerine kelime ("saatte 70 kilometre", "yüzde 87", "10 kat"); proje dışı isteklerde içerik üretmez. Durum özetinde sunucu `enYakinLamba` ve `ondenYuzde100LambaSayisi`'nı hesaplar (model lambaları yanlış eşleştiriyordu). `max_tokens` 1200 ve gpt-oss için `reasoning_effort: low` (400'de düşünme token'ları yüzünden cevaplar yarıda kesiliyor/boş geliyordu).
+- **İstem değerlendirmesi:** web reposunda `npm run -s luma-degerlendirme -- <cikti.md>` 17 soruluk seti (kimlik, proje, kurallar, durum, komut, konu dışı) gerçek modelle `/api/chat` kodu üzerinden sorar (~3,5 dk; Groq dakikalık token sınırı için sorular arası 9 sn). Anahtar yerelde `.env.local`'de (`akilli-aydinlatma-yerel`, kullanıcı 29 Kasım'da `read -rs` ile yazdı; Claude değerini görmez, yalnızca biçimini denetler). İstem değişince önce/sonra çalıştırılıp karşılaştırılır.
 - **Sunum güvencesi:** İnternet ya da servis sorunu ihtimaline karşı asistanın çalıştığı anları gösteren yedek video kaydedilir.
 
 **Robot karakteri – LUMA:** Asistan yalnızca Unity'de, yolun üstünde uçan insansı bir robot olarak görünür (adı ışık birimi lümenden). Web'deki sohbet paneli sade kalır, robot görseli yoktur.
@@ -308,4 +310,4 @@ Kullanıcının Unity bilgisi yok; iş büyük ölçüde "vibecoding" ile ilerle
 - [ ] ESP32/donanım tarafını kimin yapacağı belli değil; kullanıcı gerekirse devralabilir.
 - [ ] README'deki ekip tablosuna diğer üyeler eklenecek.
 
-**Sıradaki adım:** (29 Kasım: LUMA sohbeti Unity'de konuşma balonu ve Yelda sesiyle bitti; 20/20 test.) Kullanıcının isteği: LUMA'nın cevaplarının kalitesi (ör. "kendin hakkında bilgi ver" sorusuna anlamsız "ben sen LUMA" gibi cevap). Web reposundaki `api/chat.ts` sistem istemi incelenecek: LUMA'nın kimliği, projeyi ve 6 kuralı anlatabilmesi, kısa ve sesli okunmaya uygun cevaplar. Ardından Aşama 4: anahtar karelerle kamera turu, macOS derlemesi, yedek video. Aşama 3'te yalnızca isteğe bağlı CC0 modeller kaldı. Web `v0.4-demo` canlıda.
+**Sıradaki adım:** (29 Kasım: LUMA sohbeti Unity'de konuşma balonu ve Yelda sesiyle bitti; yeni sistem istemi `v0.5-demo` ile canlıda.) Aşama 4: anahtar karelerle kamera turu (sunum açılışı; kullanıcı Animation penceresinde elle), ardından macOS derlemesi (batchmode), yedek video, iki ders için sunum akışı ve kontrol mantığının sözde kodu. Aşama 3'te yalnızca isteğe bağlı CC0 modeller kaldı.
