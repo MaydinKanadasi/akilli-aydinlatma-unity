@@ -71,7 +71,15 @@ namespace AkilliAydinlatma
                 if (senaryo != null) senaryo.Durdur();
                 gece.Baslat();
             };
-            kok.Q<Button>("giris-oyun").SetEnabled(false); // oyun modu hazır olunca açılacak
+            kok.Q<Button>("giris-oyun").clicked += () =>
+            {
+                var oyun = GetComponent<OyunModu>();
+                if (oyun == null) return;
+                Kapat();
+                donusPaneli = null;
+                if (senaryo != null) senaryo.Durdur();
+                oyun.Ac();
+            };
             kok.Q<Button>("giris-cikis").clicked += Cikis;
             foreach (var ad in new[] { "menu", "menu-kucuk" })
             {
@@ -114,6 +122,7 @@ namespace AkilliAydinlatma
 
         public void Ac()
         {
+            sim.ElKontrolLambalari = null; // oyundan dönülünce lambalar akıllı sistemde
             if (tur != null && tur.Oynuyor) tur.Bitir();
             Acik = true;
             acilisZamani = Time.time;

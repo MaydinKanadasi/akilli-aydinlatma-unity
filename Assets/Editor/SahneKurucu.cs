@@ -150,6 +150,7 @@ public static class SahneKurucu
             Debug.LogError("[SahneKurucu] Arayüz dosyaları (Assets/UI/Tema.tss, Arayuz.uxml) yüklenemedi.");
         simGo.AddComponent<SenaryoKontrol>(); // hazır senaryolar (arayüzdeki düğmeler)
         simGo.AddComponent<ButunGece>();      // menüdeki "Bütün gece" modu ve özet ekranı
+        simGo.AddComponent<OyunModu>();       // menüdeki "Sen mi akıllı sistem mi?" oyunu
         simGo.AddComponent<ArayuzPaneli>();
         simGo.AddComponent<SohbetPaneli>().Baglan(luma); // LUMA sohbet kutusu (sağ alt)
         return belge;

@@ -292,3 +292,15 @@
 .ozet-sutun-kutu { width: 34px; flex-grow: 1; background-color: #0f1524; border-radius: 4px; justify-content: flex-end; overflow: hidden; }
 .ozet-sutun-dolgu { background-color: #4ade80; }
 .kok .ozet-sutun-etiket { font-size: 12px; color: #8b94ab; }
+
+/* Oyun: simülasyon arayüzü gizlenir; üstte süre ve 5 lamba düğmesi, sonra sonuç tablosu */
+.oyun-modu #panel, .oyun-modu #goster, .oyun-modu #menu-kucuk, .oyun-modu #sohbet, .oyun-modu #sohbet-ac, .oyun-modu #luma-balon { display: none; }
+.oyun-lambalar { justify-content: center; margin: 4px 0 8px 0; }
+.oyun-lamba { width: 64px; height: 56px; font-size: 24px; -unity-font-style: bold; margin: 0 6px; background-color: #0f1524; }
+.oyun-lamba.acik { background-color: #f5c542; border-color: #ffe08a; color: #1a1a1a; }
+.oyun-satir { flex-direction: row; padding: 6px 0; border-bottom-width: 1px; border-color: #1d2740; }
+.kok .oyun-hucre-ad { width: 40%; font-size: 16px; color: #8b94ab; }
+.kok .oyun-hucre { width: 30%; font-size: 17px; -unity-font-style: bold; -unity-text-align: middle-center; }
+.kok .oyun-satir.baslik .oyun-hucre { color: #f5c542; }
+.kok .oyun-satir.vurgu .oyun-hucre { color: #4ade80; font-size: 22px; }
+.kok .oyun-karar { font-size: 19px; -unity-font-style: bold; color: #f5c542; white-space: normal; margin: 14px 0 6px 0; -unity-text-align: middle-center; }
