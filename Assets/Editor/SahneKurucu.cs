@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using AkilliAydinlatma;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -95,7 +96,7 @@ public static class SahneKurucu
         var lambalar = LambalariKur(kok.transform, malzeme);
         var sensorler = SensorleriKur(kok.transform, malzeme);
         var (yaya, arac) = NesneleriKur(kok.transform, malzeme);
-        LumaKur(kok.transform);
+        var luma = LumaKur(kok.transform);
         var ay = AyIsigiKur(kok.transform);
         KameraKur(kok.transform);
         var gokyuzu = GeceOrtamiAyarla(ay);
@@ -107,7 +108,7 @@ public static class SahneKurucu
         var ortam = simGo.AddComponent<OrtamGecisi>();
         ortam.Baglan(ay, gokyuzu);
         simGo.AddComponent<SimulasyonYoneticisi>().Baglan(lambalar, sensorler, yaya, arac, ortam);
-        ArayuzKur(simGo);
+        ArayuzKur(simGo, luma);
 
         Directory.CreateDirectory(Path.GetDirectoryName(SahneYolu));
         EditorSceneManager.SaveScene(sahne, SahneYolu);
@@ -122,7 +123,7 @@ public static class SahneKurucu
     // oluşturulur, varsa ayarları her kurulumda yeniden yazılır (Inspector'dan değiştirilenler geri alınır).
     // Ölçekleme 1600 piksel genişliğe göre (1920 yazıları küçük bırakıyordu): dar pencerede şerit küçülür ama
     // ekrandan taşmaz (şerit ~1450 piksel).
-    static void ArayuzKur(GameObject simGo)
+    static void ArayuzKur(GameObject simGo, LumaKontrol luma)
     {
         string ayarYolu = $"{ArayuzKlasoru}/ArayuzPanelAyarlari.asset";
         var ayar = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>(ayarYolu);
@@ -145,6 +146,7 @@ public static class SahneKurucu
         if (ayar.themeStyleSheet == null || belge.visualTreeAsset == null)
             Debug.LogError("[SahneKurucu] Arayüz dosyaları (Assets/UI/Tema.tss, Arayuz.uxml) yüklenemedi.");
         simGo.AddComponent<ArayuzPaneli>();
+        simGo.AddComponent<SohbetPaneli>().Baglan(luma); // LUMA sohbet kutusu (sağ alt)
     }
 
     // ---------- Sahne parçaları ----------
@@ -347,13 +349,24 @@ public static class SahneKurucu
     // LLM asistanı LUMA: 2. ve 3. lambanın arasında (75 m), lamba başlarının (8 m) üstünde, kameraya bakarak
     // süzülür. 90 m'de ana kameradan 3. lambanın halesiyle üst üste biniyordu. 3 kat ölçek (~4 m): kamera
     // ~60 m uzakta, gerçek boyutta nokta kadar kalıyordu. Uçuşu Aşama 4'te kodla.
-    static void LumaKur(Transform kok)
+    // Sohbete tepkisi (düşünürken ışık, komutta uçuş) LumaKontrol'de; bileşen prefaba değil sahnedeki örneğe eklenir.
+    static LumaKontrol LumaKur(Transform kok)
     {
         var luma = (GameObject)PrefabUtility.InstantiatePrefab(LumaKurucu.Hazirla(), kok);
         luma.name = "Luma";
         luma.transform.position = new Vector3(2.5f * LambaAraligi, 12f, -10f);
         luma.transform.rotation = Quaternion.Euler(0f, 180f, 0f); // yüzü (+Z) kameraya (-Z) döner
         luma.transform.localScale = Vector3.one * 3f;
+
+        var t = luma.transform;
+        var amber = new[] { "Govde/Bas/Goz_Sol_Sekil", "Govde/Bas/Goz_Sag_Sekil", "Govde/Bas/Agiz_Sekil",
+                            "Govde/Bas/Ampul_Sekil", "Govde/IsikCikisi_Sekil" }
+            .Select(yol => t.Find(yol)?.GetComponent<Renderer>()).Where(r => r != null).ToArray();
+        var kontrol = luma.AddComponent<LumaKontrol>();
+        kontrol.Baglan(amber, t.Find("Govde/Isik")?.GetComponent<Light>(), t.Find("Govde/Bas/Agiz_Sekil"),
+                       LumaKurucu.Amber * 4f);
+        if (amber.Length != 5) Debug.LogWarning($"[SahneKurucu] LUMA'nın amber parçalarından {amber.Length}/5 bulundu.");
+        return kontrol;
     }
 
     static Light AyIsigiKur(Transform kok)
