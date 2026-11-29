@@ -101,6 +101,10 @@ namespace AkilliAydinlatma
         // 1 sn'lik parçalara bölünür: takip mesafesi ve enerji toplamı doğru kalsın.
         public double DisCarpan { get; set; } = 1;
 
+        // Oyun modu ("Sen mi akıllı sistem mi?"): doluyken lambalar akıllı sistemi değil oyuncuyu gösterir.
+        // Enerji sayaçları (SmartWh) yine akıllı sistemi ölçer; oyunun kendi ölçümü OyunModu'nda.
+        public int[] ElKontrolLambalari { get; set; }
+
         void Update()
         {
             if (!Paused)
@@ -250,10 +254,10 @@ namespace AkilliAydinlatma
 
         void GorunumuGuncelle()
         {
-            var s = State;
+            int[] yuzdeler = ElKontrolLambalari ?? State.Lamps;
             if (lambalar != null)
-                for (int i = 0; i < lambalar.Length && i < s.Lamps.Length; i++)
-                    if (lambalar[i] != null) lambalar[i].YuzdeUygula(s.Lamps[i]);
+                for (int i = 0; i < lambalar.Length && i < yuzdeler.Length; i++)
+                    if (lambalar[i] != null) lambalar[i].YuzdeUygula(yuzdeler[i]);
 
             HavuzuGuncelle(araclar, ObjectType.Car, null);
             HavuzuGuncelle(yayalar, ObjectType.Pedestrian, yayaAnimatorleri);

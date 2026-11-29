@@ -1,7 +1,9 @@
 {
     "name": "AkilliAydinlatma",
     "rootNamespace": "AkilliAydinlatma",
-    "references": [],
+    "references": [
+        "Unity.InputSystem"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
