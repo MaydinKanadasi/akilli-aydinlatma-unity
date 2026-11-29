@@ -97,9 +97,22 @@ namespace AkilliAydinlatma
             GorunumuGuncelle();
         }
 
+        // Ek hız çarpanı ("Bütün gece" modu 240 kat hızlandırır; arayüzdeki 1x/5x/10x'ten ayrı). Büyük adımlar
+        // 1 sn'lik parçalara bölünür: takip mesafesi ve enerji toplamı doğru kalsın.
+        public double DisCarpan { get; set; } = 1;
+
         void Update()
         {
-            if (!Paused) Advance(Time.deltaTime * TimeScale);
+            if (!Paused)
+            {
+                double dt = Time.deltaTime * TimeScale * DisCarpan;
+                while (dt > 1e-9)
+                {
+                    double adim = System.Math.Min(dt, 1.0);
+                    Advance(adim);
+                    dt -= adim;
+                }
+            }
             GorunumuGuncelle();
         }
 

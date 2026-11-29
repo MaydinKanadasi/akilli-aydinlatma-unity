@@ -127,6 +127,32 @@
         <!-- Kamera turu sırasında yalnızca bu düğme görünür (KameraTuru.cs, "tur-modu" sınıfı) -->
         <ui:Button name="tur-atla" text="Turu atla" class="dugme tur-atla" />
 
+        <!-- Bütün gece modu (ButunGece.cs): çalışırken üstte saat ve ilerleme, bitince özet ekranı -->
+        <ui:VisualElement name="gece-paneli" class="gece-paneli gizli">
+            <ui:Label text="BÜTÜN GECE · 22:00 – 06:00" class="gece-ust" />
+            <ui:Label name="gece-saat" text="22:00" class="gece-saat" />
+            <ui:VisualElement class="gece-ilerleme"><ui:VisualElement name="gece-ilerleme-dolgu" class="gece-ilerleme-dolgu" /></ui:VisualElement>
+            <ui:Label name="gece-durum" class="gece-durum" />
+            <ui:VisualElement class="satir gece-dugmeler">
+                <ui:Button name="gece-atla" text="Sonuca atla" class="dugme vurgu" />
+                <ui:Button name="gece-iptal" text="‹ Menü" class="dugme menu-dugmesi" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="gece-ozet" class="gece-ozet gizli">
+            <ui:VisualElement class="gece-ozet-kutu">
+                <ui:Label text="Bir gecenin özeti (22:00 – 06:00)" class="giris-panel-baslik" />
+                <ui:Label name="ozet-trafik" class="giris-alt" />
+                <ui:VisualElement name="ozet-satirlar" />
+                <ui:Label text="Saat saat tasarruf" class="giris-ara-baslik" />
+                <ui:VisualElement name="ozet-grafik" class="ozet-grafik" />
+                <ui:Label name="ozet-not" class="kart-bilgi" />
+                <ui:VisualElement class="satir gece-dugmeler">
+                    <ui:Button name="ozet-tekrar" text="Tekrar oynat" class="dugme" />
+                    <ui:Button name="ozet-menu" text="‹ Menü" class="dugme menu-dugmesi" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <!-- Giriş menüsü (GirisMenusu.cs): açılışta ve "Menü" düğmesiyle. Kökte "menu-modu" sınıfı varken
              simülasyon arayüzü gizlenir; arkada tur kamerası sahnede yavaşça süzülür. -->
         <ui:VisualElement name="giris" class="giris gizli">
@@ -135,6 +161,7 @@
                 <ui:Label text="Yaya ve aracı algılayıp sokak lambalarını PWM ile kısan, enerji tasarruflu bir sistemin simülasyonu" class="giris-alt" />
                 <ui:Button name="giris-serbest" text="Serbest mod" class="dugme giris-dugme vurgu" />
                 <ui:Button name="giris-senaryolar" text="Senaryolar" class="dugme giris-dugme" />
+                <ui:Button name="giris-gece" text="Bütün gece (8 saat, yaklaşık 2 dakika)" class="dugme giris-dugme" />
                 <ui:Button name="giris-tur" text="Kamera turu" class="dugme giris-dugme" />
                 <ui:Button name="giris-oyun" text="Oyun: Sen mi akıllı sistem mi? (yakında)" class="dugme giris-dugme" />
                 <ui:Button name="giris-hakkinda" text="Hakkında" class="dugme giris-dugme" />
