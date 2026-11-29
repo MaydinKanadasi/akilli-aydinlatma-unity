@@ -5,7 +5,8 @@ namespace AkilliAydinlatma
 {
     // Sunum açılışındaki kamera turu. Tur kamerasının hareketi elle girilmiş anahtar karelerdedir
     // (Assets/Animations/KameraTuru.anim, KameraTuru.prefab'ın Animator'ı); bu betik yalnızca oynatır:
-    //  - Play başında (otomatikBasla) ya da üst paneldeki "Kamera turu" düğmesiyle başlar.
+    //  - Giriş menüsünden (GirisMenusu) ya da üst paneldeki "Kamera turu" düğmesiyle başlar (otomatikBasla
+    //    menü gelince kapatıldı). Bitince Bitti olayı: menü kendini yeniden açar.
     //  - Tur boyunca: gece, zaman çarpanı 1x ve yola 50 km/s bir araç (lambalar kamera önünde sırayla yanar);
     //    ana kamera kapalı, arayüz gizli ("tur-modu" sınıfı), yalnızca "Turu atla" düğmesi görünür.
     //  - Klip bitince ya da atlanınca ana kameraya ve önceki zaman çarpanına döner. Klibin son anahtar karesi
@@ -18,7 +19,7 @@ namespace AkilliAydinlatma
         [SerializeField] Camera anaKamera;
         [SerializeField] SimulasyonYoneticisi sim;
         [SerializeField] UIDocument arayuz;
-        [SerializeField] bool otomatikBasla = true;
+        [SerializeField] bool otomatikBasla = false;
 
         const string DurumAdi = "KameraTuru"; // Animator'daki durum (klibin adı)
         const float TurAracHizi = 50f;        // km/s: 1x'te yolu ~13 sn'de geçer (tur 16 sn)
@@ -27,6 +28,7 @@ namespace AkilliAydinlatma
         int oncekiCarpan = 5;
 
         public bool Oynuyor { get; private set; }
+        public event System.Action Bitti;
 
         public void Baglan(Camera turKamerasi, Animator animator, Camera anaKamera, SimulasyonYoneticisi sim, UIDocument arayuz)
         {
@@ -95,6 +97,7 @@ namespace AkilliAydinlatma
             if (anaKamera != null) anaKamera.enabled = true;
             if (sim != null) sim.SetTimeScale(oncekiCarpan);
             kok?.RemoveFromClassList("tur-modu");
+            Bitti?.Invoke();
         }
 
         void Update()

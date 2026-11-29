@@ -110,7 +110,8 @@ public static class SahneKurucu
         var sim = simGo.AddComponent<SimulasyonYoneticisi>();
         sim.Baglan(lambalar, sensorler, yaya, arac, ortam);
         var arayuz = ArayuzKur(simGo, luma);
-        KameraTuruKur(kok.transform, anaKamera, sim, arayuz);
+        var tur = KameraTuruKur(kok.transform, anaKamera, sim, arayuz);
+        simGo.AddComponent<GirisMenusu>().Baglan(tur, anaKamera); // açılış ekranı
 
         Directory.CreateDirectory(Path.GetDirectoryName(SahneYolu));
         EditorSceneManager.SaveScene(sahne, SahneYolu);
@@ -155,11 +156,13 @@ public static class SahneKurucu
 
     // Sunum açılışındaki kamera turu: prefab (anahtar kareler elle, KameraTuruKurucu) + oynatan KameraTuru.
     // Bileşen prefaba değil sahnedeki örneğe eklenir (sahne nesnelerine bağlanır).
-    static void KameraTuruKur(Transform kok, Camera anaKamera, SimulasyonYoneticisi sim, UnityEngine.UIElements.UIDocument arayuz)
+    static KameraTuru KameraTuruKur(Transform kok, Camera anaKamera, SimulasyonYoneticisi sim, UnityEngine.UIElements.UIDocument arayuz)
     {
         var tur = (GameObject)PrefabUtility.InstantiatePrefab(KameraTuruKurucu.Hazirla(), kok);
         tur.name = "KameraTuru";
-        tur.AddComponent<KameraTuru>().Baglan(tur.GetComponent<Camera>(), tur.GetComponent<Animator>(), anaKamera, sim, arayuz);
+        var kontrol = tur.AddComponent<KameraTuru>();
+        kontrol.Baglan(tur.GetComponent<Camera>(), tur.GetComponent<Animator>(), anaKamera, sim, arayuz);
+        return kontrol;
     }
 
     // ---------- Sahne parçaları ----------
