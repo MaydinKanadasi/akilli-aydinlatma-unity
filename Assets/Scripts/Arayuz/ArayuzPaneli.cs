@@ -16,7 +16,7 @@ namespace AkilliAydinlatma
             new System.Collections.Generic.Dictionary<Senaryo, Button>();
 
         VisualElement panel;
-        Button goster, geceGunduz, duraklat;
+        Button goster, menuKucuk, geceGunduz, duraklat;
         Button[] olcekler;
         Slider hiz;
         Label ortam, simDurumu, hizDegeri, nesne, olculenHiz;
@@ -41,6 +41,7 @@ namespace AkilliAydinlatma
 
             panel = kok.Q("panel");
             goster = kok.Q<Button>("goster");
+            menuKucuk = kok.Q<Button>("menu-kucuk"); // panel gizliyken menüye dönüş (GirisMenusu bağlar)
             kok.Q<Button>("gizle").clicked += () => Gizle(true);
             goster.clicked += () => Gizle(false);
 
@@ -186,6 +187,7 @@ namespace AkilliAydinlatma
         {
             panel.EnableInClassList("gizli", gizle);
             goster.EnableInClassList("gizli", !gizle);
+            menuKucuk?.EnableInClassList("gizli", !gizle);
         }
 
         // ---- Biçimlendirme (Türkçe ondalık virgül; web arayüzündeki EnergyPanel ile aynı kurallar) ----
