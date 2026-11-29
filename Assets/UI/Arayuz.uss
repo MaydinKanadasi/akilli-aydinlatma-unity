@@ -122,3 +122,78 @@
 .cubuk-dolgu.normal { background-color: #8b94ab; }
 .cubuk-dolgu.akilli { background-color: #4ade80; }
 .cubuk-deger { width: 96px; -unity-text-align: middle-right; font-size: 14px; }
+
+/* LUMA'ya yazma alanı: sağ altta, yolun altındaki boş zeminde; geçmiş açılınca yukarı doğru büyür */
+.sohbet {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    width: 520px;
+    background-color: rgba(24, 32, 51, 0.92);
+    border-width: 1px;
+    border-color: #26304a;
+    border-radius: 10px;
+    padding: 10px 12px 12px 12px;
+}
+.sohbet-baslik { font-size: 16px; -unity-font-style: bold; }
+.sohbet-mesajlar { height: 240px; margin-bottom: 8px; }
+.balon {
+    max-width: 85%;
+    padding: 6px 10px;
+    border-radius: 8px;
+    margin-bottom: 6px;
+}
+.balon.asistan { align-self: flex-start; background-color: #26304a; }
+.balon.kullanici { align-self: flex-end; background-color: #3a4a2a; }
+.balon-metin { white-space: normal; font-size: 15px; }
+.kok .balon.dusunuyor .balon-metin { color: #8b94ab; -unity-font-style: italic; }
+.kok .balon.hata .balon-metin { color: #ff8a80; }
+.etiketler { flex-direction: row; flex-wrap: wrap; margin-top: 4px; }
+.kok .eylem-etiketi {
+    font-size: 12px;
+    color: #1a1a1a;
+    background-color: #f5c542;
+    border-radius: 8px;
+    padding: 1px 8px;
+    margin: 2px 4px 0 0;
+}
+.sohbet-giris { flex-direction: row; align-items: center; }
+.sohbet-metin { flex-grow: 1; margin: 0 6px 0 0; }
+.sohbet-metin #unity-text-input {
+    background-color: #0f1524;
+    border-color: #34405e;
+    border-radius: 6px;
+    color: #e6e9f2;
+    font-size: 15px;
+    height: 32px;
+    padding: 0 8px;
+}
+.sohbet-ac { position: absolute; right: 14px; bottom: 14px; margin: 0; }
+
+/* LUMA'nın konuşma balonu: sol alt köşesi LUMA'nın başının üstünde (SohbetPaneli left/top'u ayarlar) */
+.luma-balon {
+    position: absolute;
+    max-width: 460px;
+    min-width: 120px;
+    translate: -40px -100%;
+    background-color: rgba(250, 246, 235, 0.97);
+    border-width: 2px;
+    border-color: #f5c542;
+    border-radius: 14px;
+    padding: 8px 14px 10px 14px;
+}
+.kok .luma-balon-ad { color: #b07d00; font-size: 12px; -unity-font-style: bold; letter-spacing: 1px; }
+.kok .luma-balon-metin { color: #1b2233; font-size: 18px; white-space: normal; }
+.kok .luma-balon.hata .luma-balon-metin { color: #b3261e; }
+.luma-balon-kuyruk {
+    position: absolute;
+    left: 30px;
+    bottom: -9px;
+    width: 16px;
+    height: 16px;
+    background-color: rgba(250, 246, 235, 0.97);
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-color: #f5c542;
+    rotate: 45deg;
+}

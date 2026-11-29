@@ -24,7 +24,7 @@ public static class LumaKurucu
     public const string KlipYolu = "Assets/Animations/LumaSalinma.anim";
 
     // Amber ışıklar (gözler, ağız, anten ampulü): HDR, bloom eşiğini (1) aşar ve hafifçe parlar
-    static readonly Color Amber = new Color(1f, 0.62f, 0.15f);
+    internal static readonly Color Amber = new Color(1f, 0.62f, 0.15f);
 
     // Sahne kurulumu çağırır: prefab yoksa oluşturur, varsa olduğu gibi kullanır
     public static GameObject Hazirla()

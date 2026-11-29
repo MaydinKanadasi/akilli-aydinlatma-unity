@@ -84,5 +84,32 @@
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:Button name="goster" text="Paneli göster" class="dugme kucuk goster gizli" />
+
+        <!-- LUMA'nın konuşma balonu: sahnedeki LUMA'nın başının üstünde durur (SohbetPaneli her kare konumlar).
+             Cevap burada harf harf yazılır ve sesli okunur. -->
+        <ui:VisualElement name="luma-balon" class="luma-balon gizli" picking-mode="Ignore">
+            <ui:Label name="luma-balon-ad" text="LUMA" class="luma-balon-ad" picking-mode="Ignore" />
+            <ui:Label name="luma-balon-metin" class="luma-balon-metin" picking-mode="Ignore" />
+            <ui:VisualElement name="luma-balon-etiketler" class="etiketler" picking-mode="Ignore" />
+            <ui:VisualElement class="luma-balon-kuyruk" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- LUMA'ya yazma alanı (sağ altta). Geçmiş istenince açılır. SohbetPaneli.cs doldurur. -->
+        <ui:VisualElement name="sohbet" class="sohbet">
+            <ui:VisualElement class="baslik-satiri">
+                <ui:Label text="LUMA ile konuş" class="sohbet-baslik" />
+                <ui:VisualElement class="esnek" />
+                <ui:Button name="sohbet-ses" text="Ses: açık" class="dugme kucuk" />
+                <ui:Button name="sohbet-gecmis" text="Geçmiş" class="dugme kucuk" />
+                <ui:Button name="sohbet-temizle" text="Temizle" class="dugme kucuk" />
+                <ui:Button name="sohbet-kucult" text="Küçült" class="dugme kucuk" />
+            </ui:VisualElement>
+            <ui:ScrollView name="sohbet-mesajlar" class="sohbet-mesajlar gizli" />
+            <ui:VisualElement class="sohbet-giris">
+                <ui:TextField name="sohbet-metin" class="sohbet-metin" />
+                <ui:Button name="sohbet-gonder" text="Gönder" class="dugme vurgu" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Button name="sohbet-ac" text="LUMA ile konuş" class="dugme vurgu sohbet-ac gizli" />
     </ui:VisualElement>
 </ui:UXML>
