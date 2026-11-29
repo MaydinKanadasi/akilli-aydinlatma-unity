@@ -62,6 +62,15 @@ namespace AkilliAydinlatma
             kok.Q<Button>("giris-senaryolar").clicked += () => SagPanel(senaryoPaneli);
             kok.Q<Button>("giris-hakkinda").clicked += () => SagPanel(hakkindaPaneli);
             kok.Q<Button>("giris-tur").clicked += KameraTurunuBaslat;
+            kok.Q<Button>("giris-gece").clicked += () =>
+            {
+                var gece = GetComponent<ButunGece>();
+                if (gece == null) return;
+                Kapat();
+                donusPaneli = null;
+                if (senaryo != null) senaryo.Durdur();
+                gece.Baslat();
+            };
             kok.Q<Button>("giris-oyun").SetEnabled(false); // oyun modu hazır olunca açılacak
             kok.Q<Button>("giris-cikis").clicked += Cikis;
             foreach (var ad in new[] { "menu", "menu-kucuk" })
@@ -124,7 +133,7 @@ namespace AkilliAydinlatma
             }
         }
 
-        void Kapat()
+        public void Kapat()
         {
             Acik = false;
             LumaSes.Sustur();
