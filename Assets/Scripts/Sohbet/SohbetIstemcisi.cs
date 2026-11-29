@@ -72,13 +72,16 @@ namespace AkilliAydinlatma
             }
             sb.Append("],\"state\":{\"source\":\"unity\",\"isNight\":").Append(s.IsNight ? "true" : "false");
             sb.Append(",\"object\":");
-            if (s.Object is TrackedObject o)
-            {
-                sb.Append("{\"type\":\"").Append(o.Type == ObjectType.Car ? "car" : "pedestrian")
-                  .Append("\",\"speedKmh\":").Append(Sayi(o.SpeedKmh))
-                  .Append(",\"position\":").Append(Sayi(o.Position)).Append('}');
-            }
+            if (s.Object is TrackedObject o) Nesne(sb, o);
             else sb.Append("null");
+            // Çoklu nesne (yalnızca Unity): yoldaki tüm nesneler; "object" ilk nesnedir (web ile uyum)
+            sb.Append(",\"objects\":[");
+            for (int i = 0; i < s.Objects.Length; i++)
+            {
+                if (i > 0) sb.Append(',');
+                Nesne(sb, s.Objects[i]);
+            }
+            sb.Append(']');
             sb.Append(",\"lamps\":[");
             for (int i = 0; i < s.Lamps.Length; i++)
             {
@@ -95,6 +98,11 @@ namespace AkilliAydinlatma
               .Append("}}");
             return sb.ToString();
         }
+
+        static void Nesne(StringBuilder sb, TrackedObject o) =>
+            sb.Append("{\"type\":\"").Append(o.Type == ObjectType.Car ? "car" : "pedestrian")
+              .Append("\",\"speedKmh\":").Append(Sayi(o.SpeedKmh))
+              .Append(",\"position\":").Append(Sayi(o.Position)).Append('}');
 
         static string Sayi(double d) =>
             double.IsFinite(d) ? d.ToString("R", CultureInfo.InvariantCulture) : "0";

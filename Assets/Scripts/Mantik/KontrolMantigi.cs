@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 // Web arayüzündeki src/logic/controller.ts dosyasının birebir C# karşılığı.
 // Aynı kurallar, aynı parametreler, aynı işlem sırası ve aynı sayı tipi (double) kullanılır; böylece
@@ -43,15 +44,20 @@ namespace AkilliAydinlatma
     public readonly struct SystemState
     {
         public readonly bool IsNight;
-        public readonly TrackedObject? Object; // yolda nesne yoksa null
+        public readonly TrackedObject? Object; // yolda nesne yoksa null (çoklu nesnede yoldaki ilk nesne)
+        public readonly TrackedObject[] Objects; // yoldaki tüm nesneler (yalnızca Unity; tek nesnede 1 elemanlı)
         public readonly int[] Lamps;           // 5 lambanın parlaklığı, % (0–100)
         public readonly double PowerW;         // akıllı sistemin anlık gücü
         public readonly double NormalPowerW;   // tüm lambalar %100 yansaydı çekilecek güç
 
         public SystemState(bool isNight, TrackedObject? obj, int[] lamps, double powerW, double normalPowerW)
+            : this(isNight, obj == null ? Array.Empty<TrackedObject>() : new[] { obj.Value }, lamps, powerW, normalPowerW) { }
+
+        public SystemState(bool isNight, TrackedObject[] objects, int[] lamps, double powerW, double normalPowerW)
         {
             IsNight = isNight;
-            Object = obj;
+            Objects = objects ?? Array.Empty<TrackedObject>();
+            Object = Objects.Length > 0 ? Objects[0] : (TrackedObject?)null;
             Lamps = lamps;
             PowerW = powerW;
             NormalPowerW = normalPowerW;
@@ -122,6 +128,34 @@ namespace AkilliAydinlatma
             foreach (int level in lamps) powerW += (level / 100.0) * config.LampPowerW;
             double normalPowerW = isNight ? LampCount * config.LampPowerW : 0;
             return new SystemState(isNight, obj, lamps, powerW, normalPowerW);
+        }
+
+        // ---- ÇOKLU NESNE (yalnızca Unity; web'deki controller.ts'te henüz yok) ----
+        // 6 kural her nesneye ayrı ayrı uygulanır; her lamba, nesnelerin istediği en yüksek seviyede yanar
+        // (bir aracın %100 istediği lamba, arkadan gelen yaya %20 istese de %100 kalır). Tek nesnede
+        // ComputeLampLevels ile birebir aynı sonuç verir; boş listede (gece, yol boş) hepsi kapalı.
+        public static int[] ComputeLampLevelsForAll(bool isNight, IReadOnlyList<TrackedObject> objects, ControllerConfig config = null)
+        {
+            var levels = new int[LampCount];
+            if (!isNight || objects == null) return levels;
+            foreach (var o in objects)
+            {
+                int[] tek = ComputeLampLevels(true, o, config);
+                for (int i = 0; i < LampCount; i++) levels[i] = Math.Max(levels[i], tek[i]);
+            }
+            return levels;
+        }
+
+        public static SystemState ComputeStateForAll(bool isNight, IReadOnlyList<TrackedObject> objects, ControllerConfig config = null)
+        {
+            config ??= ControllerConfig.Default;
+            int[] lamps = ComputeLampLevelsForAll(isNight, objects, config);
+            double powerW = 0;
+            foreach (int level in lamps) powerW += (level / 100.0) * config.LampPowerW;
+            double normalPowerW = isNight ? LampCount * config.LampPowerW : 0;
+            var dizi = new TrackedObject[objects?.Count ?? 0];
+            for (int i = 0; i < dizi.Length; i++) dizi[i] = objects[i];
+            return new SystemState(isNight, dizi, lamps, powerW, normalPowerW);
         }
 
         // Nesne bu konumu geçince yoldan çıkar (son lambadan bir aralık sonra)

@@ -36,6 +36,15 @@
                         <ui:Button name="olcek-5" text="5x" class="dugme olcek" />
                         <ui:Button name="olcek-10" text="10x" class="dugme olcek" />
                     </ui:VisualElement>
+                    <!-- Hazır senaryolar (Senaryolar.cs): düğme adı "senaryo-<kimlik>" -->
+                    <ui:VisualElement class="satir">
+                        <ui:Label text="Senaryo" class="etiket" />
+                        <ui:Button name="senaryo-aksam" text="Akşam trafiği" class="dugme" />
+                        <ui:Button name="senaryo-geceyarisi" text="Gece yarısı" class="dugme" />
+                        <ui:Button name="senaryo-cikis" text="Okul çıkışı" class="dugme" />
+                        <ui:Button name="senaryo-otoyol" text="Otoyol" class="dugme" />
+                        <ui:Button name="senaryo-durdur" text="Durdur" class="dugme kucuk" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
 
                 <!-- Durum: yoldaki nesne, sensör, 5 lambanın parlaklığı ve PWM duty -->

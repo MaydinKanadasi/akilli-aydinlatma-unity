@@ -11,6 +11,9 @@ namespace AkilliAydinlatma
     public class ArayuzPaneli : MonoBehaviour
     {
         SimulasyonYoneticisi sim;
+        SenaryoKontrol senaryo;
+        readonly System.Collections.Generic.Dictionary<Senaryo, Button> senaryoDugmeleri =
+            new System.Collections.Generic.Dictionary<Senaryo, Button>();
 
         VisualElement panel;
         Button goster, geceGunduz, duraklat;
@@ -67,6 +70,19 @@ namespace AkilliAydinlatma
                 olcekler[i].clicked += () => sim.SetTimeScale(k);
             }
             kok.Q<Button>("sifirla").clicked += () => sim.ResetEnergy();
+
+            // Hazır senaryolar: düğme adı "senaryo-<kimlik>"
+            senaryo = GetComponent<SenaryoKontrol>();
+            senaryoDugmeleri.Clear();
+            foreach (var s in Senaryolar.Hepsi)
+            {
+                var dugme = kok.Q<Button>($"senaryo-{s.Kimlik}");
+                if (dugme == null) continue;
+                senaryoDugmeleri[s] = dugme;
+                dugme.clicked += () => { if (senaryo != null) senaryo.Baslat(s); };
+            }
+            var durdur = kok.Q<Button>("senaryo-durdur");
+            if (durdur != null) durdur.clicked += () => { if (senaryo != null) senaryo.Durdur(); };
 
             ortam = kok.Q<Label>("ortam");
             simDurumu = kok.Q<Label>("sim-durumu");
@@ -125,15 +141,19 @@ namespace AkilliAydinlatma
             ortam.text = s.IsNight ? "Gece" : "Gündüz";
             ortam.EnableInClassList("gece", s.IsNight);
             ortam.EnableInClassList("gunduz", !s.IsNight);
+            string senaryoDurumu = senaryo != null ? senaryo.Oynatici.Durum : null;
             simDurumu.text = $"{(sim.Paused ? "Duraklatıldı" : "Çalışıyor")} · {sim.TimeScale}x · " +
-                             $"süre {SureYaz(sim.SimTimeSec)}";
+                             $"süre {SureYaz(sim.SimTimeSec)}" +
+                             (senaryoDurumu != null ? $" · Senaryo: {senaryoDurumu}" : "");
+            foreach (var cift in senaryoDugmeleri)
+                cift.Value.EnableInClassList("secili", senaryo != null && senaryo.Oynatici.Aktif == cift.Key);
 
             geceGunduz.text = s.IsNight ? "Gündüze geç" : "Geceye geç";
             duraklat.text = sim.Paused ? "Devam et" : "Duraklat";
             for (int i = 0; i < olcekler.Length; i++)
                 olcekler[i].EnableInClassList("secili", sim.TimeScale == OlcekDegerleri[i]);
 
-            nesne.text = NesneYaz(s.Object);
+            nesne.text = NesnelerYaz(s.Objects);
             olculenHiz.text = "Sensörle ölçülen hız: " +
                               (sim.OlculenHizKmh is double olc ? $"{SayiYaz(olc, "0.0")} km/s" : "—");
 
@@ -185,6 +205,23 @@ namespace AkilliAydinlatma
             o is TrackedObject n
                 ? $"{(n.Type == ObjectType.Car ? "Araç" : "Yaya")} · {SayiYaz(n.SpeedKmh, "0.#")} km/s · konum {SayiYaz(n.Position, "0.00")}"
                 : "Yolda nesne yok";
+
+        // Çoklu nesne: "2 araç, 1 yaya · en önde: Araç · 50 km/s · konum 3,20"
+        public static string NesnelerYaz(System.Collections.Generic.IReadOnlyList<TrackedObject> nesneler)
+        {
+            if (nesneler == null || nesneler.Count == 0) return "Yolda nesne yok";
+            if (nesneler.Count == 1) return NesneYaz(nesneler[0]);
+            int arac = 0;
+            var onde = nesneler[0];
+            foreach (var n in nesneler)
+            {
+                if (n.Type == ObjectType.Car) arac++;
+                if (n.Position > onde.Position) onde = n;
+            }
+            int yaya = nesneler.Count - arac;
+            string sayilar = arac > 0 && yaya > 0 ? $"{arac} araç, {yaya} yaya" : arac > 0 ? $"{arac} araç" : $"{yaya} yaya";
+            return $"{sayilar} · en önde: {NesneYaz(onde)}";
+        }
 
         // dk:sn (1 saatten uzunsa sa:dk:sn)
         public static string SureYaz(double sn)

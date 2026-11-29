@@ -38,7 +38,7 @@
 
 .sutunlar { flex-direction: row; }
 .kontroller, .durum { margin-right: 26px; }
-.kontroller { width: 520px; }
+.kontroller { width: 580px; }
 .durum { width: 420px; }
 .enerji { width: 430px; }
 

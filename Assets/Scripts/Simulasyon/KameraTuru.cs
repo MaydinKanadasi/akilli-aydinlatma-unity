@@ -72,6 +72,8 @@ namespace AkilliAydinlatma
             Oynuyor = true;
             if (sim != null)
             {
+                var senaryo = sim.GetComponent<SenaryoKontrol>();
+                if (senaryo != null) senaryo.Durdur(); // turun kendi aracı var
                 oncekiCarpan = sim.TimeScale;
                 sim.SetNight(true);
                 sim.SetTimeScale(1);
