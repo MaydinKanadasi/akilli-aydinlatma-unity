@@ -21,6 +21,11 @@ public static class PencereDuzeni
     static void LumaAnimasyonunaHazirla() =>
         AnimasyonaHazirla(LumaKurucu.PrefabYolu, LumaKurucu.KlipYolu, new Vector3(0f, 0.3f, 0f), Quaternion.Euler(15f, 205f, 0f), 1.3f);
 
+    // Kamera turu: kamera prefab modunda başlangıçta (0, 0, 0); değerler Inspector'dan yazılır
+    [MenuItem("Akıllı Aydınlatma/Kamera Turuna Hazırla")]
+    static void KameraTurunaHazirla() =>
+        AnimasyonaHazirla(KameraTuruKurucu.PrefabYolu, KameraTuruKurucu.KlipYolu, Vector3.zero, Quaternion.Euler(25f, 40f, 0f), 8f);
+
     static void AnimasyonaHazirla(string prefabYolu, string klipYolu, Vector3 bakisNoktasi, Quaternion bakis, float uzaklik)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabYolu);
