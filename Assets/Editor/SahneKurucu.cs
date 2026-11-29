@@ -98,7 +98,7 @@ public static class SahneKurucu
         var (yaya, arac) = NesneleriKur(kok.transform, malzeme);
         var luma = LumaKur(kok.transform);
         var ay = AyIsigiKur(kok.transform);
-        KameraKur(kok.transform);
+        var anaKamera = KameraKur(kok.transform);
         var gokyuzu = GeceOrtamiAyarla(ay);
         GorselEfektleriKur(kok.transform);
 
@@ -107,8 +107,10 @@ public static class SahneKurucu
         simGo.transform.SetParent(kok.transform, false);
         var ortam = simGo.AddComponent<OrtamGecisi>();
         ortam.Baglan(ay, gokyuzu);
-        simGo.AddComponent<SimulasyonYoneticisi>().Baglan(lambalar, sensorler, yaya, arac, ortam);
-        ArayuzKur(simGo, luma);
+        var sim = simGo.AddComponent<SimulasyonYoneticisi>();
+        sim.Baglan(lambalar, sensorler, yaya, arac, ortam);
+        var arayuz = ArayuzKur(simGo, luma);
+        KameraTuruKur(kok.transform, anaKamera, sim, arayuz);
 
         Directory.CreateDirectory(Path.GetDirectoryName(SahneYolu));
         EditorSceneManager.SaveScene(sahne, SahneYolu);
@@ -123,7 +125,7 @@ public static class SahneKurucu
     // oluşturulur, varsa ayarları her kurulumda yeniden yazılır (Inspector'dan değiştirilenler geri alınır).
     // Ölçekleme 1600 piksel genişliğe göre (1920 yazıları küçük bırakıyordu): dar pencerede şerit küçülür ama
     // ekrandan taşmaz (şerit ~1450 piksel).
-    static void ArayuzKur(GameObject simGo, LumaKontrol luma)
+    static UnityEngine.UIElements.UIDocument ArayuzKur(GameObject simGo, LumaKontrol luma)
     {
         string ayarYolu = $"{ArayuzKlasoru}/ArayuzPanelAyarlari.asset";
         var ayar = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>(ayarYolu);
@@ -147,6 +149,16 @@ public static class SahneKurucu
             Debug.LogError("[SahneKurucu] Arayüz dosyaları (Assets/UI/Tema.tss, Arayuz.uxml) yüklenemedi.");
         simGo.AddComponent<ArayuzPaneli>();
         simGo.AddComponent<SohbetPaneli>().Baglan(luma); // LUMA sohbet kutusu (sağ alt)
+        return belge;
+    }
+
+    // Sunum açılışındaki kamera turu: prefab (anahtar kareler elle, KameraTuruKurucu) + oynatan KameraTuru.
+    // Bileşen prefaba değil sahnedeki örneğe eklenir (sahne nesnelerine bağlanır).
+    static void KameraTuruKur(Transform kok, Camera anaKamera, SimulasyonYoneticisi sim, UnityEngine.UIElements.UIDocument arayuz)
+    {
+        var tur = (GameObject)PrefabUtility.InstantiatePrefab(KameraTuruKurucu.Hazirla(), kok);
+        tur.name = "KameraTuru";
+        tur.AddComponent<KameraTuru>().Baglan(tur.GetComponent<Camera>(), tur.GetComponent<Animator>(), anaKamera, sim, arayuz);
     }
 
     // ---------- Sahne parçaları ----------

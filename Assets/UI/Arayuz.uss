@@ -197,3 +197,8 @@
     border-color: #f5c542;
     rotate: 45deg;
 }
+
+/* Kamera turu: kökte "tur-modu" sınıfı varken arayüz gizlenir, yalnızca "Turu atla" görünür */
+.tur-atla { position: absolute; right: 14px; bottom: 14px; margin: 0; display: none; }
+.tur-modu #panel, .tur-modu #goster, .tur-modu #sohbet, .tur-modu #sohbet-ac, .tur-modu #luma-balon { display: none; }
+.tur-modu .tur-atla { display: flex; }
