@@ -1,48 +1,84 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace AkilliAydinlatma
 {
-    // Web'deki useMockSimulation.ts'in Unity karşılığı: nesneyi yürütür, enerjiyi biriktirir,
+    // Web'deki useMockSimulation.ts'in Unity karşılığı: nesneleri yürütür, enerjiyi biriktirir,
     // kontrol mantığının çıktısını lambalara uygular. Komutlar (Spawn, SetNight, SetPaused,
     // SetTimeScale, ResetEnergy) LLM asistanının araçlarıyla aynı adları taşır.
+    //
+    // ÇOKLU NESNE (29 Kasım, yalnızca Unity): yolda aynı anda birden çok araç ve yaya olabilir. Lambalar
+    // KontrolMantigi.ComputeStateForAll ile hesaplanır (her lamba nesnelerin istediği en yüksek seviye; tek
+    // nesnede web ile birebir aynı). Spawn yola yeni nesne ekler (eskisini silmez). Aynı türdeki nesneler
+    // birbirinin içinden geçmez: arkadaki, öndekine takip mesafesinden fazla yaklaşamaz (sollama yok); yeni
+    // nesne giriş doluysa yolun biraz gerisinden (eksi konumdan) başlar.
     public class SimulasyonYoneticisi : MonoBehaviour
     {
         [SerializeField] LambaKontrol[] lambalar;
         [SerializeField] SensorAlani[] sensorler;
-        [SerializeField] Transform yaya;
-        [SerializeField] Transform arac;
-        [SerializeField] OrtamGecisi ortam; // gece/gündüz görünümü (ışık, gökyüzü)
+        [SerializeField] Transform[] yayalar;  // görünüm havuzu: her yaya nesnesine bir model
+        [SerializeField] Transform[] araclar;  // görünüm havuzu: her araç nesnesine bir model (farklı renkler)
+        [SerializeField] OrtamGecisi ortam;    // gece/gündüz görünümü (ışık, gökyüzü)
+
+        public const double AracTakipM = 9;    // iki aracın merkezleri arası en az (araç 4,2 m + ~5 m boşluk)
+        public const double YayaTakipM = 1.5;
+
+        // Yoldaki bir nesne ve onu izlemek için gereken ek bilgi (sensör ölçümü, görünüm modeli)
+        sealed class YoldakiNesne
+        {
+            public TrackedObject Durum;
+            public int GorselNo;
+            public int SonSensor = -1;
+            public double SonSensorZamani;
+        }
+
+        readonly List<YoldakiNesne> nesneler = new List<YoldakiNesne>(); // gönderilme sırasıyla
 
         // ---- Durum (web ile aynı başlangıç: gece, yol boş, 5x, çalışıyor) ----
         public bool IsNight { get; private set; } = true;
-        public TrackedObject? Nesne { get; private set; }
         public bool Paused { get; private set; }
         public int TimeScale { get; private set; } = 5;
         public double SmartWh { get; private set; }   // akıllı sistemin biriken tüketimi
         public double NormalWh { get; private set; }  // aynı sürede normal sistemin tüketimi
         public double SimTimeSec { get; private set; }
 
-        // Sensörlerden ölçülen hız: iki sensör arasındaki mesafe / geçen simülasyon süresi
+        // Yoldaki tüm nesneler (gönderilme sırasıyla) ve en son gönderilen (tek nesneli komutlar için)
+        public IReadOnlyList<TrackedObject> Nesneler
+        {
+            get
+            {
+                var liste = new TrackedObject[nesneler.Count];
+                for (int i = 0; i < liste.Length; i++) liste[i] = nesneler[i].Durum;
+                return liste;
+            }
+        }
+        public TrackedObject? Nesne => nesneler.Count > 0 ? nesneler[nesneler.Count - 1].Durum : (TrackedObject?)null;
+        public int NesneSayisi => nesneler.Count;
+
+        // Sensörlerden ölçülen son hız: aynı nesnenin iki sensör arası mesafesi / geçen simülasyon süresi
         public double? OlculenHizKmh { get; private set; }
-        int sonSensorKonumu = -1;
-        double sonSensorZamani;
 
-        public SystemState State => KontrolMantigi.ComputeState(IsNight, Nesne);
+        public SystemState State => KontrolMantigi.ComputeStateForAll(IsNight, Nesneler);
 
-        public void Baglan(LambaKontrol[] lambalar, SensorAlani[] sensorler, Transform yaya, Transform arac,
+        public void Baglan(LambaKontrol[] lambalar, SensorAlani[] sensorler, Transform[] yayalar, Transform[] araclar,
                            OrtamGecisi ortam)
         {
             this.lambalar = lambalar;
             this.sensorler = sensorler;
-            this.yaya = yaya;
-            this.arac = arac;
+            this.yayalar = yayalar;
+            this.araclar = araclar;
             this.ortam = ortam;
         }
+
+        // Tek yaya/araç modeliyle (testler)
+        public void Baglan(LambaKontrol[] lambalar, SensorAlani[] sensorler, Transform yaya, Transform arac,
+                           OrtamGecisi ortam) =>
+            Baglan(lambalar, sensorler, yaya != null ? new[] { yaya } : null, arac != null ? new[] { arac } : null, ortam);
 
         // Yürüyüş klibi (YayaYuru, 1 sn) bir döngüde iki adım atar; adım ≈ 0,7 m (bacak boyu 0,92 m,
         // açılar +20° / -25°) → döngü başına ≈ 1,4 m. Animator hızı = saniyedeki döngü sayısı.
         public const double YayaDonguBoyuM = 1.4;
-        Animator yayaAnimator;
+        Animator[] yayaAnimatorleri;
 
         // Bacak salınımı yayanın ilerleyişiyle aynı hızda olsun (ayaklar yerde kaymasın):
         // hız (m/s) / döngü boyu × zaman çarpanı; duraklatınca 0 (yaya olduğu pozda donar)
@@ -51,7 +87,12 @@ namespace AkilliAydinlatma
 
         void Start()
         {
-            if (yaya != null) yayaAnimator = yaya.GetComponent<Animator>();
+            if (yayalar != null)
+            {
+                yayaAnimatorleri = new Animator[yayalar.Length];
+                for (int i = 0; i < yayalar.Length; i++)
+                    if (yayalar[i] != null) yayaAnimatorleri[i] = yayalar[i].GetComponent<Animator>();
+            }
             OrtamiUygula(aninda: true);
             GorunumuGuncelle();
         }
@@ -64,19 +105,54 @@ namespace AkilliAydinlatma
 
         // ---- Komutlar ----
 
-        // Nesne 1. lambanın gerisinden (konum 0) yola girer; tür hızdan belirlenir (Kural 6)
-        public void Spawn(double speedKmh)
+        int HavuzBoyu(ObjectType tur)
         {
-            Nesne = new TrackedObject(KontrolMantigi.ClassifyBySpeed(speedKmh), speedKmh, 0);
-            OlculenHizKmh = null;
-            sonSensorKonumu = -1;
+            var havuz = tur == ObjectType.Car ? araclar : yayalar;
+            return havuz != null && havuz.Length > 0 ? havuz.Length : 6; // modelsiz (testlerde) en fazla 6
         }
 
-        // Yoldaki nesnenin hızını değiştirir; tür de hıza göre yeniden belirlenir
+        // Yola yeni nesne ekler; tür hızdan belirlenir (Kural 6). Giriş boşsa 1. lambanın gerisinden (konum 0),
+        // aynı türden bir nesne girişe takip mesafesinden yakınsa onun gerisinden başlar.
+        // Aynı türden model kalmadıysa (havuz dolu) gönderilmez; false döner.
+        public bool Spawn(double speedKmh)
+        {
+            var tur = KontrolMantigi.ClassifyBySpeed(speedKmh);
+            var kullanilan = new bool[HavuzBoyu(tur)];
+            double konum = 0;
+            double takip = (tur == ObjectType.Car ? AracTakipM : YayaTakipM) / ControllerConfig.Default.LampSpacingM;
+            foreach (var n in nesneler)
+            {
+                if (n.Durum.Type != tur) continue;
+                if (n.GorselNo < kullanilan.Length) kullanilan[n.GorselNo] = true;
+                konum = System.Math.Min(konum, n.Durum.Position - takip);
+            }
+            int no = System.Array.IndexOf(kullanilan, false);
+            if (no < 0)
+            {
+                Debug.Log($"[Simulasyon] Yolda en fazla {kullanilan.Length} {(tur == ObjectType.Car ? "araç" : "yaya")} olabilir.");
+                return false;
+            }
+            nesneler.Add(new YoldakiNesne { Durum = new TrackedObject(tur, speedKmh, konum), GorselNo = no });
+            return true;
+        }
+
+        // En son gönderilen nesnenin hızını değiştirir; tür de hıza göre yeniden belirlenir.
+        // Tür değişirse (yaya ↔ araç) yeni türün havuzundan model alır.
         public void SetObjectSpeed(double speedKmh)
         {
-            if (Nesne is TrackedObject o)
-                Nesne = new TrackedObject(KontrolMantigi.ClassifyBySpeed(speedKmh), speedKmh, o.Position);
+            if (nesneler.Count == 0) return;
+            var son = nesneler[nesneler.Count - 1];
+            var tur = KontrolMantigi.ClassifyBySpeed(speedKmh);
+            if (tur != son.Durum.Type)
+            {
+                var kullanilan = new bool[HavuzBoyu(tur)];
+                foreach (var n in nesneler)
+                    if (n != son && n.Durum.Type == tur && n.GorselNo < kullanilan.Length) kullanilan[n.GorselNo] = true;
+                int no = System.Array.IndexOf(kullanilan, false);
+                if (no < 0) return; // yeni türde boş model yok: hız değişmez
+                son.GorselNo = no;
+            }
+            son.Durum = new TrackedObject(tur, speedKmh, son.Durum.Position);
         }
 
         public void SetNight(bool isNight)
@@ -95,29 +171,46 @@ namespace AkilliAydinlatma
             NormalWh = 0;
         }
 
+        // Yolu boşaltır (senaryo/oyun başlarken)
+        public void YoluTemizle() => nesneler.Clear();
+
         // ---- Simülasyon adımı (web'deki advance() ile aynı sıra) ----
 
-        // dt saniye ilerletir: önce o anki durumun gücü hesaplanır, sonra nesne hareket eder
+        // dt saniye ilerletir: önce o anki durumun gücü hesaplanır, sonra nesneler hareket eder
         public void Advance(double dt)
         {
             var now = State;
 
-            if (Nesne is TrackedObject o)
+            // Öndekinden arkaya doğru: her nesne aynı türdeki öndekine takip mesafesinden fazla yaklaşamaz
+            var sirali = new List<YoldakiNesne>(nesneler);
+            sirali.Sort((a, b) => b.Durum.Position.CompareTo(a.Durum.Position));
+            double? onArac = null, onYaya = null;
+            foreach (var n in sirali)
             {
+                var o = n.Durum;
                 double yeni = KontrolMantigi.NextPosition(o, dt);
-                SensorleriKontrolEt(o.Position, yeni, dt);
-                // Son lambayı geçip uzaklaşınca nesne yoldan çıkar
-                Nesne = yeni > KontrolMantigi.ExitPosition ? (TrackedObject?)null
-                                                           : new TrackedObject(o.Type, o.SpeedKmh, yeni);
+                bool arac = o.Type == ObjectType.Car;
+                double? on = arac ? onArac : onYaya;
+                if (on.HasValue)
+                {
+                    double takip = (arac ? AracTakipM : YayaTakipM) / ControllerConfig.Default.LampSpacingM;
+                    yeni = System.Math.Max(o.Position, System.Math.Min(yeni, on.Value - takip));
+                }
+                SensorleriKontrolEt(n, o.Position, yeni, dt);
+                n.Durum = new TrackedObject(o.Type, o.SpeedKmh, yeni);
+                if (arac) onArac = yeni; else onYaya = yeni;
             }
+            // Son lambayı geçip uzaklaşan nesneler yoldan çıkar
+            nesneler.RemoveAll(n => n.Durum.Position > KontrolMantigi.ExitPosition);
 
             SmartWh += now.PowerW * dt / 3600;
             NormalWh += now.NormalPowerW * dt / 3600;
             SimTimeSec += dt;
         }
 
-        // Nesne bu adımda (eski, yeni] aralığında hangi sensör çizgilerini geçtiyse onları algılar
-        void SensorleriKontrolEt(double eski, double yeni, double dt)
+        // Nesne bu adımda (eski, yeni] aralığında hangi sensör çizgilerini geçtiyse onları algılar;
+        // hız aynı nesnenin art arda geçtiği iki sensörden ölçülür
+        void SensorleriKontrolEt(YoldakiNesne n, double eski, double yeni, double dt)
         {
             if (yeni <= eski) return;
             for (int k = 0; k <= KontrolMantigi.LampCount; k++)
@@ -126,13 +219,13 @@ namespace AkilliAydinlatma
 
                 // Çizginin adım içinde tam geçildiği an (doğrusal ara değer)
                 double t = SimTimeSec + (k - eski) / (yeni - eski) * dt;
-                if (sonSensorKonumu >= 0 && t > sonSensorZamani)
+                if (n.SonSensor >= 0 && t > n.SonSensorZamani)
                 {
-                    double metre = (k - sonSensorKonumu) * ControllerConfig.Default.LampSpacingM;
-                    OlculenHizKmh = metre / (t - sonSensorZamani) * 3.6;
+                    double metre = (k - n.SonSensor) * ControllerConfig.Default.LampSpacingM;
+                    OlculenHizKmh = metre / (t - n.SonSensorZamani) * 3.6;
                 }
-                sonSensorKonumu = k;
-                sonSensorZamani = t;
+                n.SonSensor = k;
+                n.SonSensorZamani = t;
 
                 if (sensorler != null)
                     foreach (var s in sensorler)
@@ -149,33 +242,42 @@ namespace AkilliAydinlatma
                 for (int i = 0; i < lambalar.Length && i < s.Lamps.Length; i++)
                     if (lambalar[i] != null) lambalar[i].YuzdeUygula(s.Lamps[i]);
 
-            NesneGoster(yaya, Nesne is TrackedObject y && y.Type == ObjectType.Pedestrian ? y : (TrackedObject?)null);
-            NesneGoster(arac, Nesne is TrackedObject a && a.Type == ObjectType.Car ? a : (TrackedObject?)null);
-
-            if (yayaAnimator != null && Nesne is TrackedObject p && p.Type == ObjectType.Pedestrian)
-                yayaAnimator.speed = YayaAnimasyonHizi(p.SpeedKmh, TimeScale, Paused);
+            HavuzuGuncelle(araclar, ObjectType.Car, null);
+            HavuzuGuncelle(yayalar, ObjectType.Pedestrian, yayaAnimatorleri);
         }
 
-        static void NesneGoster(Transform t, TrackedObject? nesne)
+        // Her nesne kendi modelinde (GorselNo); kullanılmayan modeller gizlenir
+        void HavuzuGuncelle(Transform[] havuz, ObjectType tur, Animator[] animatorler)
         {
-            if (t == null) return;
-            bool gorunur = nesne.HasValue;
-            if (t.gameObject.activeSelf != gorunur) t.gameObject.SetActive(gorunur);
-            if (!gorunur) return;
-            var p = t.position;
-            // Dünya X = konum × lamba aralığı (1 birim = 1 m)
-            t.position = new Vector3((float)(nesne.Value.Position * ControllerConfig.Default.LampSpacingM), p.y, p.z);
+            if (havuz == null) return;
+            for (int i = 0; i < havuz.Length; i++)
+            {
+                if (havuz[i] == null) continue;
+                YoldakiNesne n = null;
+                foreach (var x in nesneler)
+                    if (x.Durum.Type == tur && x.GorselNo == i) { n = x; break; }
+                bool gorunur = n != null;
+                if (havuz[i].gameObject.activeSelf != gorunur) havuz[i].gameObject.SetActive(gorunur);
+                if (!gorunur) continue;
+                var p = havuz[i].position;
+                // Dünya X = konum × lamba aralığı (1 birim = 1 m)
+                havuz[i].position = new Vector3((float)(n.Durum.Position * ControllerConfig.Default.LampSpacingM), p.y, p.z);
+                if (animatorler != null && i < animatorler.Length && animatorler[i] != null)
+                    animatorler[i].speed = YayaAnimasyonHizi(n.Durum.SpeedKmh, TimeScale, Paused);
+            }
         }
 
         // Gece/gündüz görünümü OrtamGecisi'nde (EditMode testlerinde bağlı değildir).
-        // Araç farları ortamın yumuşak geçişini beklemeden anında yanar/söner.
-        AracFarlari aracFarlari;
-
+        // Araç farları ortamın yumuşak geçişini beklemeden anında yanar/söner (tüm araç modellerinde).
         void OrtamiUygula(bool aninda)
         {
             if (ortam != null) ortam.Ayarla(IsNight, aninda);
-            if (aracFarlari == null && arac != null) aracFarlari = arac.GetComponent<AracFarlari>();
-            if (aracFarlari != null) aracFarlari.Ayarla(IsNight);
+            if (araclar == null) return;
+            foreach (var a in araclar)
+            {
+                var farlar = a != null ? a.GetComponent<AracFarlari>() : null;
+                if (farlar != null) farlar.Ayarla(IsNight);
+            }
         }
     }
 }

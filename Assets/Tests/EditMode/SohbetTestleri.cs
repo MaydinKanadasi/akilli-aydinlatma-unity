@@ -16,7 +16,7 @@ namespace AkilliAydinlatma.Tests
             var mesajlar = new List<SohbetMesaji> { new SohbetMesaji(SohbetRolu.Kullanici, "Gece yap") };
             string g = SohbetIstemcisi.IstekGovdesi(mesajlar, BosGece, 1.5, 10, 72, 5, false);
             StringAssert.StartsWith("{\"messages\":[{\"role\":\"user\",\"content\":\"Gece yap\"}],\"state\":{", g);
-            StringAssert.Contains("\"source\":\"unity\",\"isNight\":true,\"object\":null,\"lamps\":[0,0,0,0,0]", g);
+            StringAssert.Contains("\"source\":\"unity\",\"isNight\":true,\"object\":null,\"objects\":[],\"lamps\":[0,0,0,0,0]", g);
             StringAssert.Contains("\"powerW\":0,\"normalPowerW\":500,\"smartWh\":1.5,\"normalWh\":10,\"simTimeSec\":72", g);
             StringAssert.EndsWith("\"timeScale\":5,\"paused\":false}}", g);
         }
@@ -32,7 +32,8 @@ namespace AkilliAydinlatma.Tests
             };
             string g = SohbetIstemcisi.IstekGovdesi(mesajlar, s, 0, 0, 0, 1, true);
             StringAssert.Contains("\"content\":\"Işığı \\\"kıs\\\"\\nlütfen \\\\ ğüşİöç\"", g);
-            StringAssert.Contains("\"object\":{\"type\":\"car\",\"speedKmh\":40,\"position\":2.3}", g);
+            StringAssert.Contains("\"object\":{\"type\":\"car\",\"speedKmh\":40,\"position\":2.3}," +
+                                  "\"objects\":[{\"type\":\"car\",\"speedKmh\":40,\"position\":2.3}]", g);
             StringAssert.Contains("\"lamps\":[20,100,100,100,40],\"powerW\":360", g);
         }
 

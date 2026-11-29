@@ -95,7 +95,7 @@ public static class SahneKurucu
         YolKur(kok.transform, malzeme);
         var lambalar = LambalariKur(kok.transform, malzeme);
         var sensorler = SensorleriKur(kok.transform, malzeme);
-        var (yaya, arac) = NesneleriKur(kok.transform, malzeme);
+        var (yaya, arac) = NesneleriKur(kok.transform, malzeme); // görünüm havuzları (çoklu nesne)
         var luma = LumaKur(kok.transform);
         var ay = AyIsigiKur(kok.transform);
         var anaKamera = KameraKur(kok.transform);
@@ -147,6 +147,7 @@ public static class SahneKurucu
         belge.visualTreeAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>($"{ArayuzKlasoru}/Arayuz.uxml");
         if (ayar.themeStyleSheet == null || belge.visualTreeAsset == null)
             Debug.LogError("[SahneKurucu] Arayüz dosyaları (Assets/UI/Tema.tss, Arayuz.uxml) yüklenemedi.");
+        simGo.AddComponent<SenaryoKontrol>(); // hazır senaryolar (arayüzdeki düğmeler)
         simGo.AddComponent<ArayuzPaneli>();
         simGo.AddComponent<SohbetPaneli>().Baglan(luma); // LUMA sohbet kutusu (sağ alt)
         return belge;
@@ -276,38 +277,69 @@ public static class SahneKurucu
         return sensorler;
     }
 
-    // Simülasyon yoldaki nesnenin türüne göre yaya ya da aracı görünür yapar ve X konumunu günceller.
-    static (Transform yaya, Transform arac) NesneleriKur(Transform kok, Dictionary<string, Material> m)
+    // Çoklu nesne için görünüm havuzları: her yaya/araç nesnesine bir model (SimulasyonYoneticisi atar, X'ini
+    // günceller, kullanılmayanları gizler). İlk modellerin adı "Yaya" ve "Arac" (SahneOnizleme bunları arar).
+    static readonly (string ad, Color renk)[] AracRenkleri =
+    {
+        ("Arac", new Color(0.75f, 0.12f, 0.12f)), ("Arac_Mavi", new Color(0.12f, 0.3f, 0.75f)),
+        ("Arac_Beyaz", new Color(0.85f, 0.85f, 0.82f)), ("Arac_Sari", new Color(0.9f, 0.7f, 0.1f)),
+        ("Arac_Yesil", new Color(0.15f, 0.5f, 0.25f)), ("Arac_Gri", new Color(0.35f, 0.37f, 0.4f)),
+    };
+    static readonly (string ad, Color renk)[] CeketRenkleri =
+    {
+        ("Yaya", new Color(0.95f, 0.55f, 0.15f)), ("Yaya_Mavi", new Color(0.2f, 0.45f, 0.9f)),
+        ("Yaya_Yesil", new Color(0.25f, 0.7f, 0.35f)), ("Yaya_Mor", new Color(0.55f, 0.3f, 0.8f)),
+        ("Yaya_Kirmizi", new Color(0.85f, 0.2f, 0.2f)), ("Yaya_Turkuaz", new Color(0.1f, 0.7f, 0.7f)),
+    };
+
+    static (Transform[] yayalar, Transform[] araclar) NesneleriKur(Transform kok, Dictionary<string, Material> m)
     {
         var klasor = new GameObject("Nesneler").transform;
         klasor.SetParent(kok, false);
 
         // Yaya: eklemli prefab (YayaKurucu; yürüyüş anahtar kareleri prefabın Animator'ında).
         // Direklerin karşısındaki kaldırımda yürür; prefabın yüzü +Z, 90° döndürülerek yürüyüş yönüne (+X) bakar.
-        var yaya = (GameObject)PrefabUtility.InstantiatePrefab(YayaKurucu.Hazirla(), klasor);
-        yaya.name = "Yaya";
-        yaya.transform.position = new Vector3(0f, KaldirimYuksekligi, -(YolGenisligi / 2f + KaldirimGenisligi / 2f));
-        yaya.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
-        yaya.SetActive(false);
+        // Diğer yayalarda ceket malzemesi (prefabda "Yaya") başka renkle değiştirilir (sahnedeki örneğe yazılır).
+        var yayalar = new Transform[CeketRenkleri.Length];
+        for (int i = 0; i < yayalar.Length; i++)
+        {
+            var yaya = (GameObject)PrefabUtility.InstantiatePrefab(YayaKurucu.Hazirla(), klasor);
+            yaya.name = i == 0 ? "Yaya" : $"Yaya_{i + 1}";
+            yaya.transform.position = new Vector3(0f, KaldirimYuksekligi, -(YolGenisligi / 2f + KaldirimGenisligi / 2f));
+            yaya.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            if (i > 0)
+            {
+                var ceket = Malzeme(CeketRenkleri[i].ad, CeketRenkleri[i].renk);
+                foreach (var r in yaya.GetComponentsInChildren<Renderer>(true))
+                    if (r.sharedMaterial != null && r.sharedMaterial.name == "Yaya") r.sharedMaterial = ceket;
+            }
+            yaya.SetActive(false);
+            yayalar[i] = yaya.transform;
+        }
 
-        var arac = AracKur(klasor, m);
-        arac.SetActive(false);
-
-        return (yaya.transform, arac.transform);
+        var araclar = new Transform[AracRenkleri.Length];
+        for (int i = 0; i < araclar.Length; i++)
+        {
+            var kasa = i == 0 ? m["Arac"] : Malzeme(AracRenkleri[i].ad, AracRenkleri[i].renk, metalik: 0.4f, puruzsuzluk: 0.6f);
+            var arac = AracKur(klasor, m, i == 0 ? "Arac" : $"Arac_{i + 1}", kasa);
+            arac.SetActive(false);
+            araclar[i] = arac.transform;
+        }
+        return (yayalar, araclar);
     }
 
     // Araç sağ şeritte +X yönünde gider: basit şekillerden kasa, kabin, tekerler (4,2 × 1,8 m, ~1,5 m yüksek).
     // Kök boş nesnedir ve yol seviyesinde durur (ölçeklenmez: altındaki ışıklar ve camlar bozulmasın);
     // simülasyon yalnızca kökün X'ini değiştirir. Önde iki far (Spot Light + parlayan cam), arkada stop camları;
     // gece yanar, gündüz söner (AracFarlari). Far ışıkları gölgesiz: sokak lambalarının gölge alanını paylaşmasın.
-    static GameObject AracKur(Transform klasor, Dictionary<string, Material> m)
+    static GameObject AracKur(Transform klasor, Dictionary<string, Material> m, string ad, Material kasa)
     {
-        var arac = new GameObject("Arac");
+        var arac = new GameObject(ad);
         arac.transform.SetParent(klasor, false);
         arac.transform.position = new Vector3(0f, 0f, -YolGenisligi / 4f);
 
-        Parca(Kutu("Kasa_Sekil", arac.transform, m["Arac"]), new Vector3(0f, 0.6f, 0f), new Vector3(4.2f, 0.7f, 1.8f));
-        Parca(Kutu("Kabin_Sekil", arac.transform, m["Arac"]), new Vector3(-0.2f, 1.22f, 0f), new Vector3(2.2f, 0.55f, 1.6f));
+        Parca(Kutu("Kasa_Sekil", arac.transform, kasa), new Vector3(0f, 0.6f, 0f), new Vector3(4.2f, 0.7f, 1.8f));
+        Parca(Kutu("Kabin_Sekil", arac.transform, kasa), new Vector3(-0.2f, 1.22f, 0f), new Vector3(2.2f, 0.55f, 1.6f));
         foreach (float x in new[] { -1.35f, 1.35f })
             foreach (float z in new[] { -0.9f, 0.9f })
             {
