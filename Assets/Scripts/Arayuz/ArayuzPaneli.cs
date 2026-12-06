@@ -20,8 +20,17 @@ namespace AkilliAydinlatma
         Button[] olcekler;
         Slider hiz;
         Label ortam, simDurumu, hizDegeri, nesne, olculenHiz;
-        Label gucAkilli, gucNormal, tasarrufAnlik, tasarrufToplam, whNormal, whAkilli;
-        VisualElement cubukNormal, cubukAkilli;
+        Label gucAkilli, gucNormal, tasarrufAnlik, tasarrufToplam, bildirim;
+        VisualElement cekmece, kokOge;
+        Button kontrollerDugmesi;
+
+        // Tek nesne bildirimi: yol dolduğu andan boşaldığı ana kadar geçenlerin özeti (senaryo dışında)
+        bool yolDoluydu;
+        int pencereNesne, oncekiSayi;
+        string ilkNesne;
+        double pencereAkilliWh, pencereNormalWh, pencereBaslangic;
+        float bildirimBitis;
+        const float BildirimSuresi = 5f;
         VisualElement[] lambaDolgu;
         Label[] lambaYuzde, lambaDuty;
 
@@ -32,6 +41,7 @@ namespace AkilliAydinlatma
         {
             sim = GetComponent<SimulasyonYoneticisi>();
             var kok = GetComponent<UIDocument>().rootVisualElement;
+            kokOge = kok;
             if (kok == null || kok.Q("panel") == null)
             {
                 Debug.LogError("[ArayuzPaneli] Arayüz yüklenemedi: UIDocument'te Arayuz.uxml yok mu?");
@@ -93,10 +103,17 @@ namespace AkilliAydinlatma
             gucNormal = kok.Q<Label>("guc-normal");
             tasarrufAnlik = kok.Q<Label>("tasarruf-anlik");
             tasarrufToplam = kok.Q<Label>("tasarruf-toplam");
-            whNormal = kok.Q<Label>("wh-normal");
-            whAkilli = kok.Q<Label>("wh-akilli");
-            cubukNormal = kok.Q("cubuk-normal");
-            cubukAkilli = kok.Q("cubuk-akilli");
+            bildirim = kok.Q<Label>("bildirim");
+            cekmece = kok.Q("cekmece");
+            kontrollerDugmesi = kok.Q<Button>("kontroller-ac");
+            if (kontrollerDugmesi != null && cekmece != null)
+                kontrollerDugmesi.clicked += () =>
+                {
+                    bool ac = cekmece.ClassListContains("gizli");
+                    cekmece.EnableInClassList("gizli", !ac);
+                    kontrollerDugmesi.EnableInClassList("acik", ac);
+                    kontrollerDugmesi.text = ac ? "Kapat" : "Kontroller";
+                };
 
             LambalariKur(kok.Q("lambalar"), KontrolMantigi.LampCount);
             Guncelle();
@@ -170,11 +187,57 @@ namespace AkilliAydinlatma
             gucNormal.text = $"{s.NormalPowerW:0} W";
             tasarrufAnlik.text = TasarrufYaz(s.PowerW, s.NormalPowerW, "0");
             tasarrufToplam.text = TasarrufYaz(sim.SmartWh, sim.NormalWh, "0.0");
-            whNormal.text = EnerjiYaz(sim.NormalWh);
-            whAkilli.text = EnerjiYaz(sim.SmartWh);
-            cubukNormal.style.width = Length.Percent(sim.NormalWh > 0 ? 100 : 0);
-            cubukAkilli.style.width = Length.Percent(sim.NormalWh > 0 ? (float)(sim.SmartWh / sim.NormalWh * 100) : 0);
+            GecisBildirimi(s);
         }
+
+        // Senaryo yokken yol boştan doluya geçince ölçmeye başlar; boşalınca "Araç (50 km/s) geçti · 13 sn ·
+        // tasarruf %58" bildirimini birkaç saniye gösterir. Menü, bütün gece, oyun ve tur modlarında ölçmez.
+        void GecisBildirimi(SystemState s)
+        {
+            int sayi = sim.NesneSayisi;
+            bool baskaMod = kokOge.ClassListContains("menu-modu") || kokOge.ClassListContains("gece-modu") ||
+                            kokOge.ClassListContains("oyun-modu") || kokOge.ClassListContains("tur-modu");
+            bool senaryoVar = senaryo != null && senaryo.Oynatici.Aktif != null;
+            if (baskaMod || senaryoVar)
+            {
+                yolDoluydu = false; // bu sırada başlayan geçişler sayılmaz
+                oncekiSayi = sayi;
+            }
+            else if (!yolDoluydu && sayi > 0)
+            {
+                yolDoluydu = true;
+                pencereNesne = sayi;
+                ilkNesne = NesneKisaYaz(sim.Nesne);
+                pencereAkilliWh = sim.SmartWh;
+                pencereNormalWh = sim.NormalWh;
+                pencereBaslangic = sim.SimTimeSec;
+            }
+            else if (yolDoluydu && sayi > 0 && sayi > oncekiSayi)
+            {
+                pencereNesne += sayi - oncekiSayi; // yeni gönderilenler
+            }
+            else if (yolDoluydu && sayi == 0)
+            {
+                yolDoluydu = false;
+                double akilli = sim.SmartWh - pencereAkilliWh, normal = sim.NormalWh - pencereNormalWh;
+                string kim = pencereNesne == 1 ? ilkNesne : $"{pencereNesne} nesne";
+                bildirim.text = $"{kim} geçti · {SayiYaz(sim.SimTimeSec - pencereBaslangic, "0")} sn · " +
+                                $"tasarruf {TasarrufYaz(akilli, normal, "0")}";
+                bildirim.RemoveFromClassList("gizli");
+                bildirimBitis = Time.time + BildirimSuresi;
+            }
+            if (yolDoluydu || baskaMod || senaryoVar) oncekiSayi = sayi;
+            if (bildirimBitis > 0 && Time.time > bildirimBitis)
+            {
+                bildirim.AddToClassList("gizli");
+                bildirimBitis = 0;
+            }
+        }
+
+        public static string NesneKisaYaz(TrackedObject? o) =>
+            o is TrackedObject n
+                ? $"{(n.Type == ObjectType.Car ? "Araç" : "Yaya")} ({SayiYaz(n.SpeedKmh, "0.#")} km/s)"
+                : "Nesne";
 
         void Gonder(float kmh)
         {

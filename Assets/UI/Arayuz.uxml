@@ -4,93 +4,86 @@
          Ölçüler 1600 piksel genişliğe göre (PanelSettings ekran genişliğine göre ölçekler). -->
     <Style src="Arayuz.uss" />
     <ui:VisualElement name="kok" class="kok" picking-mode="Ignore">
-        <ui:VisualElement name="panel" class="panel">
-            <ui:VisualElement class="baslik-satiri">
+        <!-- Üst şerit (6 Aralık, sadeleştirildi): tek satırda menü, gece/gündüz, 5 lamba (% ve PWM duty), yoldaki
+             nesneler, anlık güç ve tasarruf. Kontroller "Kontroller" düğmesiyle açılan çekmecede. -->
+        <ui:VisualElement name="panel" class="panel serit">
+            <ui:VisualElement class="serit-satir">
                 <ui:Button name="menu" text="‹ Menü" class="dugme menu-dugmesi" />
-                <ui:Label text="Akıllı Sokak Aydınlatması" class="baslik" />
                 <ui:Label name="ortam" text="Gece" class="rozet" />
-                <ui:Label name="sim-durumu" text="" class="ikincil" />
+                <ui:VisualElement name="lambalar" class="lambalar serit-lambalar" />
+                <ui:VisualElement class="serit-bilgi">
+                    <ui:Label name="nesne" text="Yolda nesne yok" class="serit-nesne" />
+                    <ui:Label name="sim-durumu" text="" class="ikincil" />
+                </ui:VisualElement>
+                <ui:VisualElement class="serit-enerji">
+                    <ui:VisualElement class="serit-deger">
+                        <ui:Label text="Akıllı" class="istatistik-etiket" />
+                        <ui:Label name="guc-akilli" text="0 W" class="serit-sayi" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="serit-deger">
+                        <ui:Label text="Normal" class="istatistik-etiket" />
+                        <ui:Label name="guc-normal" text="0 W" class="serit-sayi soluk" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="serit-deger">
+                        <ui:Label text="Tasarruf" class="istatistik-etiket" />
+                        <ui:Label name="tasarruf-anlik" text="—" class="serit-sayi iyi" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="serit-deger">
+                        <ui:Label text="Toplam" class="istatistik-etiket" />
+                        <ui:Label name="tasarruf-toplam" text="—" class="serit-sayi iyi" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
                 <ui:VisualElement class="esnek" />
+                <ui:Button name="kontroller-ac" text="Kontroller" class="dugme kucuk kontroller-dugmesi" />
                 <ui:Button name="kamera-turu" text="Kamera turu" class="dugme kucuk" />
                 <ui:Button name="gizle" text="Gizle" class="dugme kucuk" />
             </ui:VisualElement>
 
-            <ui:VisualElement class="sutunlar">
-                <!-- Kontroller -->
-                <ui:VisualElement class="sutun kontroller">
-                    <ui:Label text="KONTROLLER" class="sutun-baslik" />
-                    <ui:VisualElement class="satir">
-                        <ui:Button name="gonder-yaya" text="Yaya (5 km/s)" class="dugme" />
-                        <ui:Button name="gonder-arac" text="Araç (50 km/s)" class="dugme" />
-                        <ui:Button name="gonder-hizli" text="Hızlı araç (90 km/s)" class="dugme" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="satir">
-                        <ui:Label text="Hız" class="etiket" />
-                        <ui:Slider name="hiz" low-value="1" high-value="120" value="50" class="hiz-kaydirici" />
-                        <ui:Label name="hiz-degeri" text="50 km/s" class="hiz-degeri" />
-                        <ui:Button name="gonder" text="Gönder" class="dugme vurgu" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="satir">
-                        <ui:Button name="gece-gunduz" text="Gündüze geç" class="dugme" />
-                        <ui:Button name="duraklat" text="Duraklat" class="dugme" />
-                        <ui:Button name="olcek-1" text="1x" class="dugme olcek" />
-                        <ui:Button name="olcek-5" text="5x" class="dugme olcek" />
-                        <ui:Button name="olcek-10" text="10x" class="dugme olcek" />
-                    </ui:VisualElement>
-                    <!-- Hazır senaryolar (Senaryolar.cs): düğme adı "senaryo-<kimlik>" -->
-                    <ui:VisualElement class="satir">
-                        <ui:Label text="Senaryo" class="etiket" />
-                        <ui:Button name="senaryo-aksam" text="Akşam trafiği" class="dugme" />
-                        <ui:Button name="senaryo-geceyarisi" text="Gece yarısı" class="dugme" />
-                        <ui:Button name="senaryo-cikis" text="Okul çıkışı" class="dugme" />
-                        <ui:Button name="senaryo-otoyol" text="Otoyol" class="dugme" />
-                        <ui:Button name="senaryo-durdur" text="Durdur" class="dugme kucuk" />
-                    </ui:VisualElement>
+            <!-- Kontroller çekmecesi (varsayılan kapalı) -->
+            <ui:VisualElement name="cekmece" class="cekmece gizli">
+                <ui:VisualElement class="satir">
+                    <ui:Button name="gonder-yaya" text="Yaya (5 km/s)" class="dugme" />
+                    <ui:Button name="gonder-arac" text="Araç (50 km/s)" class="dugme" />
+                    <ui:Button name="gonder-hizli" text="Hızlı araç (90 km/s)" class="dugme" />
+                    <ui:Label text="Hız" class="etiket cekmece-ara" />
+                    <ui:Slider name="hiz" low-value="1" high-value="120" value="50" class="hiz-kaydirici" />
+                    <ui:Label name="hiz-degeri" text="50 km/s" class="hiz-degeri" />
+                    <ui:Button name="gonder" text="Gönder" class="dugme vurgu" />
                 </ui:VisualElement>
-
-                <!-- Durum: yoldaki nesne, sensör, 5 lambanın parlaklığı ve PWM duty -->
-                <ui:VisualElement class="sutun durum">
-                    <ui:Label text="DURUM" class="sutun-baslik" />
-                    <ui:Label name="nesne" text="Yolda nesne yok" class="deger-metin" />
-                    <ui:Label name="olculen-hiz" text="Sensörle ölçülen hız: —" class="ikincil" />
-                    <ui:VisualElement name="lambalar" class="lambalar" />
+                <ui:VisualElement class="satir">
+                    <ui:Button name="gece-gunduz" text="Gündüze geç" class="dugme" />
+                    <ui:Button name="duraklat" text="Duraklat" class="dugme" />
+                    <ui:Button name="olcek-1" text="1x" class="dugme olcek" />
+                    <ui:Button name="olcek-5" text="5x" class="dugme olcek" />
+                    <ui:Button name="olcek-10" text="10x" class="dugme olcek" />
+                    <ui:Button name="sifirla" text="Enerjiyi sıfırla" class="dugme" />
+                    <ui:Label name="olculen-hiz" text="Sensörle ölçülen hız: —" class="ikincil cekmece-ara" />
                 </ui:VisualElement>
+                <!-- Hazır senaryolar (Senaryolar.cs): düğme adı "senaryo-<kimlik>" -->
+                <ui:VisualElement class="satir">
+                    <ui:Label text="Senaryo" class="etiket" />
+                    <ui:Button name="senaryo-aksam" text="Akşam trafiği" class="dugme" />
+                    <ui:Button name="senaryo-geceyarisi" text="Gece yarısı" class="dugme" />
+                    <ui:Button name="senaryo-cikis" text="Okul çıkışı" class="dugme" />
+                    <ui:Button name="senaryo-otoyol" text="Otoyol" class="dugme" />
+                    <ui:Button name="senaryo-durdur" text="Durdur" class="dugme kucuk" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
 
-                <!-- Enerji -->
-                <ui:VisualElement class="sutun enerji">
-                    <ui:VisualElement class="satir">
-                        <ui:Label text="ENERJİ" class="sutun-baslik" />
-                        <ui:VisualElement class="esnek" />
-                        <ui:Button name="sifirla" text="Sıfırla" class="dugme kucuk" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="istatistikler">
-                        <ui:VisualElement class="istatistik">
-                            <ui:Label text="Anlık güç (akıllı)" class="istatistik-etiket" />
-                            <ui:Label name="guc-akilli" text="0 W" class="istatistik-deger" />
-                        </ui:VisualElement>
-                        <ui:VisualElement class="istatistik">
-                            <ui:Label text="Anlık güç (normal)" class="istatistik-etiket" />
-                            <ui:Label name="guc-normal" text="0 W" class="istatistik-deger soluk" />
-                        </ui:VisualElement>
-                        <ui:VisualElement class="istatistik">
-                            <ui:Label text="Anlık tasarruf" class="istatistik-etiket" />
-                            <ui:Label name="tasarruf-anlik" text="—" class="istatistik-deger iyi" />
-                        </ui:VisualElement>
-                        <ui:VisualElement class="istatistik">
-                            <ui:Label text="Toplam tasarruf" class="istatistik-etiket" />
-                            <ui:Label name="tasarruf-toplam" text="—" class="istatistik-deger iyi" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="cubuk-satiri">
-                        <ui:Label text="Normal" class="cubuk-adi" />
-                        <ui:VisualElement class="cubuk"><ui:VisualElement name="cubuk-normal" class="cubuk-dolgu normal" /></ui:VisualElement>
-                        <ui:Label name="wh-normal" text="0,0 Wh" class="cubuk-deger" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="cubuk-satiri">
-                        <ui:Label text="Akıllı" class="cubuk-adi" />
-                        <ui:VisualElement class="cubuk"><ui:VisualElement name="cubuk-akilli" class="cubuk-dolgu akilli" /></ui:VisualElement>
-                        <ui:Label name="wh-akilli" text="0,0 Wh" class="cubuk-deger" />
-                    </ui:VisualElement>
+        <!-- Tek nesne bildirimi (ArayuzPaneli): elle gönderilen araç/yaya yoldan çıkınca birkaç saniye -->
+        <ui:Label name="bildirim" class="bildirim gizli" picking-mode="Ignore" />
+
+        <!-- Senaryo sonu özet kartı (SenaryoOzeti.cs) -->
+        <ui:VisualElement name="senaryo-ozet" class="gece-ozet gizli">
+            <ui:VisualElement class="gece-ozet-kutu">
+                <ui:Label name="senaryo-ozet-baslik" text="Senaryo bitti" class="giris-panel-baslik" />
+                <ui:Label name="senaryo-ozet-alt" class="giris-alt" />
+                <ui:VisualElement name="senaryo-ozet-satirlar" />
+                <ui:VisualElement class="satir gece-dugmeler">
+                    <ui:Button name="senaryo-ozet-tekrar" text="Tekrar" class="dugme vurgu" />
+                    <ui:Button name="senaryo-ozet-baska" text="Başka senaryo" class="dugme" />
+                    <ui:Button name="senaryo-ozet-serbest" text="Serbest mod" class="dugme" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

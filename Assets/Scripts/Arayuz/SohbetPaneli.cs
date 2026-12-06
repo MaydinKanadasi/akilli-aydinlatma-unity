@@ -168,6 +168,14 @@ namespace AkilliAydinlatma
 
         // ---- LUMA'nın konuşma balonu ----
 
+        // Başka betiklerin LUMA'ya söylettiği cümleler (senaryo anlatımı): balonda yazılır ve sesli okunur,
+        // sohbet geçmişine girmez. LUMA bir cevap beklerken susar.
+        public void LumaSoylesin(string metin)
+        {
+            if (bekliyor || balon == null) return;
+            LumaKonussun(metin, null, sesli: true);
+        }
+
         void LumaDusunsun()
         {
             dusunuyor = true;
