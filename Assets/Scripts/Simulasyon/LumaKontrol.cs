@@ -28,6 +28,7 @@ namespace AkilliAydinlatma
         float donusZamani, mutluBitis, isikTemel;
         Vector3 agizTemel;
         bool hazir;
+        float agizAcikligi;
 
         public Durum Hal { get; private set; }
 
@@ -95,8 +96,12 @@ namespace AkilliAydinlatma
             if (isik != null) isik.intensity = isikTemel * k;
             if (agiz != null && Konusuyor)
             {
-                // ~5 hece/sn: ağız yüksekliği 1–3 kat arasında açılıp kapanır
-                float acik = Mathf.Abs(Mathf.Sin(Time.time * 15f));
+                // Ses çalıyorsa ağız sesin şiddetiyle açılır (ElevenLabs); yalnızca yazı akıyorsa ya da yedek
+                // sesteyse (ölçülemez) ~5 hece/sn sabit ritim. Ağız yüksekliği 1–3 kat arasında.
+                float seviye = LumaSes.Seviye;
+                float hedef = seviye > 0f ? seviye : seviye < 0f || !LumaSes.Konusuyor ? Mathf.Abs(Mathf.Sin(Time.time * 15f)) : 0f;
+                agizAcikligi = Mathf.Lerp(agizAcikligi, hedef, 0.5f);
+                float acik = agizAcikligi;
                 agiz.localScale = new Vector3(agizTemel.x * 1.2f, agizTemel.y * (1f + 2f * acik), agizTemel.z);
             }
             else if (agiz != null)

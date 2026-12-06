@@ -1,73 +1,104 @@
 using System;
+using System.Collections;
 using System.Diagnostics;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
 using UnityEngine;
+using UnityEngine.Networking;
 using Debug = UnityEngine.Debug;
 
 namespace AkilliAydinlatma
 {
-    // LUMA'nın sesi: macOS'un yerleşik konuşma motoru (/usr/bin/say) ve Türkçe "Yelda" sesi. Ücretsiz, internetsiz;
-    // sunum Mac'te yapıldığı için yeterli (Windows/WebGL'de sessizce hiçbir şey yapmaz).
-    // Metin geçici dosyadan okunur (say -f): komut satırında tırnak/özel karakter sorunu olmaz.
-    // Yelda yoksa (Sistem Ayarları → Erişilebilirlik → Seslendirilen İçerik → Sistem sesi'nden indirilir) say
-    // varsayılan sesle okur.
+    // LUMA'nın sesi (6 Aralık'tan beri ElevenLabs):
+    //  1. Metin önce diskteki önbellekte aranır (persistentDataPath/luma_ses/<sha1>.pcm): karşılama, oyun mesajı gibi
+    //     tekrarlanan cümleler kredi harcamadan çalınır.
+    //  2. Yoksa canlı sitedeki /api/tts'e gider (ElevenLabs, ses "Alice", 16 bit PCM 22050 Hz); anahtar sunucuda,
+    //     Unity'de yok. Gelen ses önbelleğe yazılır ve AudioSource ile çalınır.
+    //  3. Sunucu hata verirse (kredi bitti, internet yok…) macOS'un Türkçe sesine (say -v Yelda) döner.
+    // Ücretsiz plan: ayda 10.000 kredi; ticari olmayan kullanım ve atıf (Hakkında ekranında "Ses: ElevenLabs").
     public static class LumaSes
     {
-        public const string Ses = "Yelda";
-        const int Hiz = 190; // kelime/dk (varsayılan ~175; LUMA biraz canlı konuşsun)
+        public const string Adres = "https://akilli-aydinlatma.vercel.app/api/tts";
+        const int ZamanAsimiSn = 25;
+        const int OrnekHizi = 22050;
         const string AcikAnahtari = "LumaSesAcik";
 
-        static Process surec;
+        // Yedek: macOS konuşma motoru
+        public const string YedekSes = "Yelda";
+        const int YedekHiz = 190;
 
-        public static bool Destekleniyor =>
-#if UNITY_EDITOR_OSX || UNITY_STANDALONE_OSX
-            File.Exists("/usr/bin/say");
-#else
-            false;
-#endif
+        static LumaSesKaynagi kaynak; // sahnede gizli nesne: AudioSource + coroutine'ler
+        static Process surec;         // yedek ses süreci
+        static int istekNo;           // yeni Konus/Sustur önceki isteğin cevabını geçersiz kılar
+        static readonly float[] olcum = new float[256];
 
-        // Kullanıcının tercihi (arayüzdeki ses düğmesi); oturumlar arasında saklanır
         public static bool Acik
         {
             get => PlayerPrefs.GetInt(AcikAnahtari, 1) == 1;
             set { PlayerPrefs.SetInt(AcikAnahtari, value ? 1 : 0); if (!value) Sustur(); }
         }
 
+        static bool YedekVar =>
+#if UNITY_EDITOR_OSX || UNITY_STANDALONE_OSX
+            File.Exists("/usr/bin/say");
+#else
+            false;
+#endif
+
+        // Ses düğmesi her platformda (ElevenLabs internetle her yerde çalışır)
+        public static bool Destekleniyor => true;
+
+        static bool KaynakCaliyor => kaynak != null && kaynak.Ses != null && kaynak.Ses.isPlaying;
+
         public static bool Konusuyor
         {
             get
             {
+                if (KaynakCaliyor) return true;
                 try { return surec != null && !surec.HasExited; }
                 catch (InvalidOperationException) { return false; }
+            }
+        }
+
+        // Anlık ses şiddeti (0–1): ağız hareketi için. Yedek seste ölçülemez: -1 (sabit ritimle oynatılır).
+        public static float Seviye
+        {
+            get
+            {
+                if (!KaynakCaliyor) return Konusuyor ? -1f : 0f;
+                kaynak.Ses.GetOutputData(olcum, 0);
+                float toplam = 0f;
+                foreach (float o in olcum) toplam += o * o;
+                return Mathf.Clamp01(Mathf.Sqrt(toplam / olcum.Length) * 4f);
             }
         }
 
         public static void Konus(string metin)
         {
             Sustur();
-            if (!Acik || !Destekleniyor || string.IsNullOrWhiteSpace(metin)) return;
-            try
+            if (!Acik || string.IsNullOrWhiteSpace(metin)) return;
+            metin = metin.Trim();
+            int no = istekNo;
+            var k = KaynakHazirla();
+
+            string dosya = OnbellekDosyasi(metin);
+            if (File.Exists(dosya))
             {
-                string dosya = Path.Combine(Application.temporaryCachePath, "luma_ses.txt");
-                File.WriteAllText(dosya, metin, new UTF8Encoding(false));
-                surec = Process.Start(new ProcessStartInfo
+                try
                 {
-                    FileName = "/usr/bin/say",
-                    Arguments = $"-v {Ses} -r {Hiz} -f \"{dosya}\"",
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                });
+                    Cal(File.ReadAllBytes(dosya));
+                    return;
+                }
+                catch (IOException) { /* bozuk önbellek: yeniden iste */ }
             }
-            catch (Exception e)
-            {
-                Debug.LogWarning($"[LumaSes] Konuşma başlatılamadı: {e.Message}");
-                surec = null;
-            }
+            k.StartCoroutine(Iste(metin, dosya, no));
         }
 
         public static void Sustur()
         {
+            istekNo++;
+            if (KaynakCaliyor) kaynak.Ses.Stop();
             try
             {
                 if (surec != null && !surec.HasExited) surec.Kill();
@@ -75,6 +106,124 @@ namespace AkilliAydinlatma
             catch (InvalidOperationException) { /* süreç zaten bitmiş */ }
             surec?.Dispose();
             surec = null;
+        }
+
+        // ---- ElevenLabs (/api/tts) ----
+
+        static IEnumerator Iste(string metin, string dosya, int no)
+        {
+            string govde = "{\"text\":" + JsonMetni(metin) + "}";
+            using var istek = new UnityWebRequest(Adres, UnityWebRequest.kHttpVerbPOST)
+            {
+                uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(govde)),
+                downloadHandler = new DownloadHandlerBuffer(),
+                timeout = ZamanAsimiSn,
+            };
+            istek.SetRequestHeader("Content-Type", "application/json; charset=utf-8");
+            yield return istek.SendWebRequest();
+            if (no != istekNo) yield break; // bu arada susturuldu ya da başka cümleye geçildi
+
+            if (istek.result == UnityWebRequest.Result.Success && istek.GetResponseHeader("x-sample-rate") == OrnekHizi.ToString())
+            {
+                byte[] pcm = istek.downloadHandler.data;
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(dosya));
+                    File.WriteAllBytes(dosya, pcm);
+                }
+                catch (IOException e) { Debug.LogWarning($"[LumaSes] Önbelleğe yazılamadı: {e.Message}"); }
+                Cal(pcm);
+                yield break;
+            }
+
+            string hata = istek.result == UnityWebRequest.Result.ConnectionError
+                ? "bağlantı yok"
+                : $"HTTP {istek.responseCode}: {istek.downloadHandler?.text}";
+            Debug.LogWarning($"[LumaSes] ElevenLabs sesi alınamadı ({hata}); yedek ses ({YedekSes}) kullanılıyor.");
+            YedekKonus(metin);
+        }
+
+        // 16 bit, tek kanal, little-endian PCM → AudioClip
+        static void Cal(byte[] pcm)
+        {
+            int ornek = pcm.Length / 2;
+            if (ornek == 0) return;
+            var veri = new float[ornek];
+            for (int i = 0; i < ornek; i++) veri[i] = (short)(pcm[2 * i] | (pcm[2 * i + 1] << 8)) / 32768f;
+            var klip = AudioClip.Create("LumaSes", ornek, 1, OrnekHizi, false);
+            klip.SetData(veri, 0);
+            var k = KaynakHazirla();
+            if (k.Ses.clip != null) UnityEngine.Object.Destroy(k.Ses.clip);
+            k.Ses.clip = klip;
+            k.Ses.Play();
+        }
+
+        public static string OnbellekDosyasi(string metin)
+        {
+            using var sha = SHA1.Create();
+            byte[] ozet = sha.ComputeHash(Encoding.UTF8.GetBytes("alice|flash_v2_5|" + metin));
+            var sb = new StringBuilder();
+            foreach (byte b in ozet) sb.Append(b.ToString("x2"));
+            return Path.Combine(Application.persistentDataPath, "luma_ses", sb + ".pcm");
+        }
+
+        static string JsonMetni(string s)
+        {
+            var sb = new StringBuilder("\"");
+            foreach (char c in s)
+            {
+                switch (c)
+                {
+                    case '"': sb.Append("\\\""); break;
+                    case '\\': sb.Append("\\\\"); break;
+                    case '\n': sb.Append("\\n"); break;
+                    case '\r': sb.Append("\\r"); break;
+                    case '\t': sb.Append("\\t"); break;
+                    default:
+                        if (c < 0x20) sb.Append("\\u").Append(((int)c).ToString("x4"));
+                        else sb.Append(c);
+                        break;
+                }
+            }
+            return sb.Append('"').ToString();
+        }
+
+        // ---- Yedek: macOS say ----
+
+        static void YedekKonus(string metin)
+        {
+            if (!YedekVar) return;
+            try
+            {
+                string dosya = Path.Combine(Application.temporaryCachePath, "luma_ses.txt");
+                File.WriteAllText(dosya, metin, new UTF8Encoding(false));
+                surec = Process.Start(new ProcessStartInfo
+                {
+                    FileName = "/usr/bin/say",
+                    Arguments = $"-v {YedekSes} -r {YedekHiz} -f \"{dosya}\"",
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                });
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[LumaSes] Yedek ses başlatılamadı: {e.Message}");
+                surec = null;
+            }
+        }
+
+        // ---- Sahnedeki gizli nesne ----
+
+        static LumaSesKaynagi KaynakHazirla()
+        {
+            if (kaynak != null) return kaynak;
+            var go = new GameObject("LumaSes") { hideFlags = HideFlags.HideAndDontSave };
+            if (Application.isPlaying) UnityEngine.Object.DontDestroyOnLoad(go);
+            kaynak = go.AddComponent<LumaSesKaynagi>();
+            kaynak.Ses = go.AddComponent<AudioSource>();
+            kaynak.Ses.playOnAwake = false;
+            kaynak.Ses.spatialBlend = 0f; // 2B: her kamera açısında aynı yükseklikte
+            return kaynak;
         }
     }
 }
