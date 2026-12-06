@@ -93,6 +93,7 @@ public static class SahneKurucu
 
         ZeminKur(kok.transform, malzeme);
         YolKur(kok.transform, malzeme);
+        CevreKurucu.CevreKur(kok.transform, YolGenisligi / 2f + KaldirimGenisligi, YolUzunlugu, LambaAraligi); // Kenney evler, ağaçlar
         var lambalar = LambalariKur(kok.transform, malzeme);
         var sensorler = SensorleriKur(kok.transform, malzeme);
         var (yaya, arac) = NesneleriKur(kok.transform, malzeme); // görünüm havuzları (çoklu nesne)
@@ -326,8 +327,7 @@ public static class SahneKurucu
         var araclar = new Transform[AracRenkleri.Length];
         for (int i = 0; i < araclar.Length; i++)
         {
-            var kasa = i == 0 ? m["Arac"] : Malzeme(AracRenkleri[i].ad, AracRenkleri[i].renk, metalik: 0.4f, puruzsuzluk: 0.6f);
-            var arac = AracKur(klasor, m, i == 0 ? "Arac" : $"Arac_{i + 1}", kasa);
+            var arac = AracKur(klasor, m, i == 0 ? "Arac" : $"Arac_{i + 1}", AracModelleri[i % AracModelleri.Length]);
             arac.SetActive(false);
             araclar[i] = arac.transform;
         }
@@ -338,39 +338,38 @@ public static class SahneKurucu
     // Kök boş nesnedir ve yol seviyesinde durur (ölçeklenmez: altındaki ışıklar ve camlar bozulmasın);
     // simülasyon yalnızca kökün X'ini değiştirir. Önde iki far (Spot Light + parlayan cam), arkada stop camları;
     // gece yanar, gündüz söner (AracFarlari). Far ışıkları gölgesiz: sokak lambalarının gölge alanını paylaşmasın.
-    static GameObject AracKur(Transform klasor, Dictionary<string, Material> m, string ad, Material kasa)
+    // 6 Aralık: kutu araç yerine Kenney Car Kit modelleri (CC0, Assets/Models/Kenney/Araclar); her havuz elemanı farklı model
+    static readonly string[] AracModelleri = { "sedan", "suv", "taxi", "hatchback-sports", "van", "police" };
+    const float AracBoyu = 4.4f; // m
+
+    static GameObject AracKur(Transform klasor, Dictionary<string, Material> m, string ad, string model)
     {
         var arac = new GameObject(ad);
         arac.transform.SetParent(klasor, false);
         arac.transform.position = new Vector3(0f, 0f, -YolGenisligi / 4f);
 
-        Parca(Kutu("Kasa_Sekil", arac.transform, kasa), new Vector3(0f, 0.6f, 0f), new Vector3(4.2f, 0.7f, 1.8f));
-        Parca(Kutu("Kabin_Sekil", arac.transform, kasa), new Vector3(-0.2f, 1.22f, 0f), new Vector3(2.2f, 0.55f, 1.6f));
-        foreach (float x in new[] { -1.35f, 1.35f })
-            foreach (float z in new[] { -0.9f, 0.9f })
-            {
-                var teker = Silindir("Teker_Sekil", arac.transform, m["AracTeker"]);
-                Parca(teker, new Vector3(x, 0.32f, z), new Vector3(0.64f, 0.12f, 0.64f));
-                teker.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // silindirin ekseni yana (Z)
-            }
+        var b = CevreKurucu.AracGovdesiEkle(arac.transform, model, AracBoyu);
+        float onX = b.max.x, arkaX = b.min.x;
+        float isikY = b.min.y + b.size.y * 0.38f;  // far ve stop yüksekliği
+        float isikZ = b.size.z * 0.32f;
 
         var farlar = new Light[2];
         var farCamlari = new Renderer[2];
         var stopCamlari = new Renderer[2];
         for (int i = 0; i < 2; i++)
         {
-            float z = i == 0 ? 0.6f : -0.6f;
+            float z = i == 0 ? isikZ : -isikZ;
             string taraf = i == 0 ? "Sol" : "Sag"; // sürücüye göre: +X'e bakarken +Z soldadır
             var farCami = Kutu($"FarCami_{taraf}", arac.transform, m["AracFar"]);
-            Parca(farCami, new Vector3(2.11f, 0.7f, z), new Vector3(0.04f, 0.18f, 0.38f));
+            Parca(farCami, new Vector3(onX + 0.01f, isikY, z), new Vector3(0.04f, 0.14f, 0.3f));
             farCamlari[i] = farCami.GetComponent<Renderer>();
             var stopCami = Kutu($"StopCami_{taraf}", arac.transform, m["AracStop"]);
-            Parca(stopCami, new Vector3(-2.11f, 0.7f, z * 1.08f), new Vector3(0.04f, 0.16f, 0.3f));
+            Parca(stopCami, new Vector3(arkaX - 0.01f, isikY + 0.05f, z), new Vector3(0.04f, 0.12f, 0.28f));
             stopCamlari[i] = stopCami.GetComponent<Renderer>();
 
             var farGo = new GameObject($"Far_{taraf}");
             farGo.transform.SetParent(arac.transform, false);
-            farGo.transform.localPosition = new Vector3(2.16f, 0.7f, z);
+            farGo.transform.localPosition = new Vector3(onX + 0.05f, isikY, z);
             // +X'e bakar, FarEgimi kadar yola eğik (önce X ekseninde eğ, sonra Y'de +X'e çevir)
             farGo.transform.localRotation = Quaternion.Euler(FarEgimi, 90f, 0f);
             var far = farGo.AddComponent<Light>();

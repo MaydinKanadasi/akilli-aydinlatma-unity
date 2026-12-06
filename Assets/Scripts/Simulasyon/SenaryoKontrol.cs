@@ -17,7 +17,17 @@ namespace AkilliAydinlatma
             if (senaryo != null) Oynatici.Baslat(senaryo, sim);
         }
 
-        public void Durdur() => Oynatici.Durdur();
+        // Çalışan bir senaryo durdurulunca yol da hemen temizlenir ve LUMA susar (yalnızca yeni araç göndermeyi
+        // kesmek yetmiyordu: 5x'te araçların çoğu zaten yolda olduğu için düğme çalışmıyormuş gibi görünüyordu).
+        // Senaryo yokken elle gönderilen araçlara dokunmaz.
+        public void Durdur()
+        {
+            bool vardi = Oynatici.Aktif != null;
+            Oynatici.Durdur();
+            if (!vardi) return;
+            sim.YoluTemizle();
+            LumaSes.Sustur();
+        }
 
         void Update() => Oynatici.Ilerle(sim);
     }
