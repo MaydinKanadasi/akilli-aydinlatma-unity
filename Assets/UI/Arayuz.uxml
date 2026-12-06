@@ -149,16 +149,16 @@
         <!-- Oyun (OyunModu.cs): giriş kartı, oyun paneli (süre, 5 lamba düğmesi), sonuç ekranı -->
         <ui:VisualElement name="oyun-giris" class="gece-ozet gizli">
             <ui:VisualElement class="gece-ozet-kutu">
-                <ui:Label text="Sen mi akıllı sistem mi?" class="giris-panel-baslik" />
-                <ui:Label class="giris-metin" text="60 saniye boyunca yoldan araçlar ve yayalar geçecek. Sokak lambalarını siz yöneteceksiniz: 1, 2, 3, 4, 5 tuşları (ya da ekrandaki düğmeler) ilgili lambayı yakar ya da söndürür.&#10;&#10;Yaya, en yakınındaki lamba kapalıyken karanlıkta kalır; araç ise bulunduğu lamba ya da önündeki lamba kapalıyken (sürücü önünü göremez). Puan: yüzde 60 güvenlik (karanlıkta kalmamak) + yüzde 40 enerji tasarrufu. Aynı trafikte akıllı sistemin puanıyla karşılaştırılacaksınız." />
+                <ui:Label text="Lamba Ustası" class="giris-panel-baslik" />
+                <ui:Label class="giris-metin" text="Sokak lambalarını siz yönetin: 1–5 tuşları (ya da ekrandaki düğmeler) lambayı yakar ya da söndürür. Yaya, yanındaki lamba kapalıyken; araç, bulunduğu ya da önündeki lamba kapalıyken karanlıkta kalır. Puan: yüzde 60 güvenlik + yüzde 40 tasarruf. Her seviyede aynı trafikte akıllı sistemle (LUMA) yarışırsınız; bir yıldız sonraki seviyeyi açar." />
+                <ui:VisualElement name="oyun-seviyeler" class="oyun-seviyeler" />
                 <ui:VisualElement class="satir gece-dugmeler">
-                    <ui:Button name="oyun-basla" text="Başla" class="dugme vurgu" />
                     <ui:Button name="oyun-giris-menu" text="‹ Menü" class="dugme menu-dugmesi" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="oyun-paneli" class="gece-paneli gizli">
-            <ui:Label text="SEN Mİ AKILLI SİSTEM Mİ?" class="gece-ust" />
+            <ui:Label name="oyun-ust" text="LAMBA USTASI" class="gece-ust" />
             <ui:Label name="oyun-sure" text="60" class="gece-saat" />
             <ui:VisualElement class="satir oyun-lambalar">
                 <ui:Button name="oyun-lamba-1" text="1" class="dugme oyun-lamba" />
@@ -172,15 +172,19 @@
         </ui:VisualElement>
         <ui:VisualElement name="oyun-sonuc" class="gece-ozet gizli">
             <ui:VisualElement class="gece-ozet-kutu">
-                <ui:Label text="Sonuç" class="giris-panel-baslik" />
+                <ui:Label name="oyun-sonuc-baslik" text="Sonuç" class="giris-panel-baslik" />
+                <ui:VisualElement name="oyun-yildizlar" class="yildizlar buyuk" />
                 <ui:VisualElement name="oyun-sonuc-tablo" />
                 <ui:Label name="oyun-karar" class="oyun-karar" />
                 <ui:VisualElement class="satir gece-dugmeler">
-                    <ui:Button name="oyun-tekrar" text="Tekrar oyna" class="dugme vurgu" />
+                    <ui:Button name="oyun-tekrar" text="Tekrar" class="dugme" />
+                    <ui:Button name="oyun-sonraki" text="Sonraki seviye" class="dugme vurgu" />
+                    <ui:Button name="oyun-seviye-sec" text="Seviyeler" class="dugme" />
                     <ui:Button name="oyun-sonuc-menu" text="‹ Menü" class="dugme menu-dugmesi" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
+
 
         <!-- Giriş menüsü (GirisMenusu.cs): açılışta ve "Menü" düğmesiyle. Kökte "menu-modu" sınıfı varken
              simülasyon arayüzü gizlenir; arkada tur kamerası sahnede yavaşça süzülür. -->
@@ -192,7 +196,7 @@
                 <ui:Button name="giris-senaryolar" text="Senaryolar" class="dugme giris-dugme" />
                 <ui:Button name="giris-gece" text="Bütün gece (8 saat, yaklaşık 2 dakika)" class="dugme giris-dugme" />
                 <ui:Button name="giris-tur" text="Kamera turu" class="dugme giris-dugme" />
-                <ui:Button name="giris-oyun" text="Oyun: Sen mi akıllı sistem mi?" class="dugme giris-dugme" />
+                <ui:Button name="giris-oyun" text="Oyun: Lamba Ustası" class="dugme giris-dugme" />
                 <ui:Button name="giris-hakkinda" text="Hakkında" class="dugme giris-dugme" />
                 <ui:Button name="giris-cikis" text="Çıkış" class="dugme giris-dugme" />
                 <ui:Label name="giris-luma" class="giris-luma" />

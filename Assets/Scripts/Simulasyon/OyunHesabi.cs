@@ -22,6 +22,40 @@ namespace AkilliAydinlatma
             (27, 35), (32, 55), (36, 4.5), (40, 65), (45, 45), (50, 90),
         };
 
+        // ---- Lamba Ustası seviyeleri (6 Aralık) ----
+        // Her seviye: ad, LUMA'nın tanıtım cümlesi (sabit; ses önbelleğinde kalır), süre ve trafik (sn, km/s).
+        public sealed class Seviye
+        {
+            public readonly int No;
+            public readonly string Ad, Tanitim;
+            public readonly double SureSn;
+            public readonly (double Zaman, double HizKmh)[] Trafik;
+
+            public Seviye(int no, string ad, string tanitim, double sureSn, params (double, double)[] trafik)
+            {
+                No = no; Ad = ad; Tanitim = tanitim; SureSn = sureSn; Trafik = trafik;
+            }
+        }
+
+        public static readonly Seviye[] Seviyeler =
+        {
+            new Seviye(1, "İlk yaya", "Birinci seviye. Kaldırımdan yayalar geçecek. Yalnızca yayanın yanındaki lambayı yakmanız yeterli.",
+                40, (1, 6), (12, 5.5)),
+            new Seviye(2, "Tek araç", "İkinci seviye. Araçlar saatte elli kilometreyle geliyor. Aracın bulunduğu lambayla birlikte önündeki lamba da yanmalı.",
+                40, (1, 50), (14, 50), (27, 50)),
+            new Seviye(3, "Hızlı araç", "Üçüncü seviye. Araçlar çok hızlı; lambaları önceden yakmanız gerekecek. Geç kalmayın.",
+                40, (1, 90), (10, 110), (20, 100), (30, 120)),
+            new Seviye(4, "Yoğun trafik", "Dördüncü seviye. Yolda aynı anda birden çok araç olacak. Hem güvenliği hem enerjiyi düşünün.",
+                60, Trafik),
+            new Seviye(5, "Karışık gece", "Son seviye. Yayalar, yavaş ve hızlı araçlar karışık geliyor. Bakalım beni geçebilecek misiniz?",
+                60, (1, 40), (3, 5), (8, 70), (12, 5.5), (16, 100), (21, 45), (25, 4.5), (29, 60), (34, 110), (38, 50), (43, 5), (47, 80), (52, 40)),
+        };
+
+        // Yıldız: 3 = akıllı sistemi geçti ya da yakaladı, 2 = akıllı sistemin 5 puan yakınında,
+        // 1 = hepsini yakmaktan (60 puan) iyi ya da eşit, 0 = daha kötü
+        public static int Yildiz(double oyuncuPuan, double akilliPuan) =>
+            oyuncuPuan >= akilliPuan - 1e-9 ? 3 : oyuncuPuan >= akilliPuan - 5 ? 2 : oyuncuPuan >= 60 - 1e-9 ? 1 : 0;
+
         // Nesnenin en yakın olduğu lambanın sırası (0–4). Yol girişinde 1., sonunda 5. lamba sayılır.
         public static int IlgiliLamba(double konum) =>
             Math.Min(Math.Max(KontrolMantigi.JsRound(konum), 1), KontrolMantigi.LampCount) - 1;

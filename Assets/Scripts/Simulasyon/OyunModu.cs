@@ -4,31 +4,59 @@ using UnityEngine.UIElements;
 
 namespace AkilliAydinlatma
 {
-    // "Sen mi akıllı sistem mi?" oyunu (kurallar ve puan OyunHesabi.cs'te). Menüden açılır:
-    //  1. Giriş kartı (nasıl oynanır) → "Başla".
-    //  2. 60 sn: sabit trafik yola girer; oyuncu lambaları 1–5 tuşlarıyla ya da ekrandaki düğmelerle yakıp söndürür.
-    //     Lambalar oyuncunun seçimini gösterir (SimulasyonYoneticisi.ElKontrolLambalari); akıllı sistem aynı trafikte
-    //     arka planda ölçülür.
-    //  3. Sonuç: oyuncu ve akıllı sistem yan yana (karanlıkta kalma, enerji, tasarruf, puan); LUMA kazananı söyler.
-    // Simülasyon arayüzü bu modda gizlidir (kökte "oyun-modu").
+    // Seviyelerin en iyi yıldız ve puanı (PlayerPrefs). 1. seviye hep açık; diğerleri öncekinden ≥1 yıldızla açılır.
+    public static class OyunIlerleme
+    {
+        public static int Yildiz(int no) => PlayerPrefs.GetInt($"OyunSeviyeYildiz{no}", 0);
+        public static int Puan(int no) => PlayerPrefs.GetInt($"OyunSeviyePuan{no}", 0);
+        public static bool Acik(int no) => no <= 1 || Yildiz(no - 1) >= 1;
+
+        public static void Kaydet(int no, int yildiz, int puan)
+        {
+            if (yildiz > Yildiz(no)) PlayerPrefs.SetInt($"OyunSeviyeYildiz{no}", yildiz);
+            if (puan > Puan(no)) PlayerPrefs.SetInt($"OyunSeviyePuan{no}", puan);
+            PlayerPrefs.Save();
+        }
+    }
+
+    // "Lamba Ustası" (eski adıyla "Sen mi akıllı sistem mi?"; kurallar, seviyeler ve puan OyunHesabi.cs'te).
+    //  1. Giriş kartı: 5 seviye kartı (yıldızlar, en iyi puan, kilit). Seçilen seviye başlar; LUMA seviyeyi tanıtır.
+    //  2. Oyuncu lambaları 1–5 tuşlarıyla ya da düğmelerle yakıp söndürür (SimulasyonYoneticisi.ElKontrolLambalari);
+    //     akıllı sistem aynı trafikte arka planda ölçülür. LUMA canlı koçluk yapar (sabit cümleler, önbellekte):
+    //     karanlıkta kalan biri, önü karanlık araç, boşa yanan lamba. Cümleler arası en az KocAraligi sn.
+    //  3. Sonuç: yıldızlar (OyunHesabi.Yildiz), oyuncu ve akıllı sistem yan yana, LUMA'nın sesli kararı;
+    //     Tekrar / Sonraki seviye / Seviyeler / Menü. Simülasyon arayüzü bu modda gizlidir (kökte "oyun-modu").
     [RequireComponent(typeof(SimulasyonYoneticisi), typeof(UIDocument))]
     public class OyunModu : MonoBehaviour
     {
+        const float KocAraligi = 4f;        // sn: LUMA'nın iki koçluk cümlesi arası
+        const double KaranlikEsigi = 0.7;   // sn (simülasyon): bu kadar karanlıkta kalan için uyarı
+        const double IsrafEsigi = 3.0;      // sn: yakınında kimse olmayan lamba bu kadar yanarsa uyarı
+
         SimulasyonYoneticisi sim;
-        VisualElement kok, giris, panel, sonucEkrani, sonucTablo;
-        Label sure, durum, karar;
+        SohbetPaneli sohbet;
+        VisualElement kok, giris, panel, sonucEkrani, sonucTablo, seviyeKap, yildizKap;
+        Label sure, durum, karar, ust, sonucBaslik;
+        Button sonrakiDugme;
         readonly Button[] lambaDugmeleri = new Button[KontrolMantigi.LampCount];
 
         readonly int[] oyuncuLambalari = new int[KontrolMantigi.LampCount];
+        OyunHesabi.Seviye seviye;
         OyunHesabi.Sonuc oyuncu, akilli;
         int siradaki;
         double baslangic, sonSim;
+
+        // Koçluk durumu
+        float sonKocZamani;
+        double karanlikSuresi;
+        readonly double[] bosYanmaSuresi = new double[KontrolMantigi.LampCount];
 
         public bool Oynuyor { get; private set; }
 
         void Start()
         {
             sim = GetComponent<SimulasyonYoneticisi>();
+            sohbet = GetComponent<SohbetPaneli>();
             kok = GetComponent<UIDocument>().rootVisualElement;
             giris = kok?.Q("oyun-giris");
             panel = kok?.Q("oyun-paneli");
@@ -42,15 +70,24 @@ namespace AkilliAydinlatma
             sure = kok.Q<Label>("oyun-sure");
             durum = kok.Q<Label>("oyun-durum");
             karar = kok.Q<Label>("oyun-karar");
+            ust = kok.Q<Label>("oyun-ust");
+            sonucBaslik = kok.Q<Label>("oyun-sonuc-baslik");
             sonucTablo = kok.Q("oyun-sonuc-tablo");
+            seviyeKap = kok.Q("oyun-seviyeler");
+            yildizKap = kok.Q("oyun-yildizlar");
+            sonrakiDugme = kok.Q<Button>("oyun-sonraki");
             for (int i = 0; i < lambaDugmeleri.Length; i++)
             {
                 int no = i;
                 lambaDugmeleri[i] = kok.Q<Button>($"oyun-lamba-{i + 1}");
                 if (lambaDugmeleri[i] != null) lambaDugmeleri[i].clicked += () => Degistir(no);
             }
-            kok.Q<Button>("oyun-basla").clicked += OyunuBaslat;
-            kok.Q<Button>("oyun-tekrar").clicked += Ac;
+            kok.Q<Button>("oyun-tekrar").clicked += () => SeviyeyiBaslat(seviye);
+            sonrakiDugme.clicked += () =>
+            {
+                if (seviye != null && seviye.No < OyunHesabi.Seviyeler.Length) SeviyeyiBaslat(OyunHesabi.Seviyeler[seviye.No]);
+            };
+            kok.Q<Button>("oyun-seviye-sec").clicked += Ac;
             foreach (var ad in new[] { "oyun-giris-menu", "oyun-sonuc-menu", "oyun-cik" })
             {
                 var d = kok.Q<Button>(ad);
@@ -58,7 +95,7 @@ namespace AkilliAydinlatma
             }
         }
 
-        // Menüden: giriş kartını gösterir, yolu hazırlar (oyun "Başla" ile başlar)
+        // Menüden ya da "Seviyeler": seviye kartlarını gösterir, yolu hazırlar
         public void Ac()
         {
             Oynuyor = false;
@@ -70,25 +107,71 @@ namespace AkilliAydinlatma
             sim.ElKontrolLambalari = oyuncuLambalari;
             DugmeleriGuncelle();
             kok.AddToClassList("oyun-modu");
+            SeviyeKartlariniKur();
             giris.RemoveFromClassList("gizli");
             panel.AddToClassList("gizli");
             sonucEkrani.AddToClassList("gizli");
-            LumaSes.Konus("Yoldan geçenler karanlıkta kalmasın, ama enerjiyi de boşa harcamayın. Bakalım benden iyi misiniz?");
+            Soyle("Lamba Ustası'na hoş geldiniz. Bir seviye seçin; bakalım lambaları benden iyi yönetebilecek misiniz?");
         }
 
-        void OyunuBaslat()
+        void SeviyeKartlariniKur()
         {
+            seviyeKap.Clear();
+            foreach (var s in OyunHesabi.Seviyeler)
+            {
+                bool acik = OyunIlerleme.Acik(s.No);
+                var kart = new Button(() => SeviyeyiBaslat(s)) { text = "" };
+                kart.AddToClassList("dugme");
+                kart.AddToClassList("seviye-karti");
+                kart.SetEnabled(acik);
+                var ad = new Label($"{s.No}. {s.Ad}" + (acik ? "" : "  (kilitli)"));
+                ad.AddToClassList("seviye-ad");
+                var puan = new Label(OyunIlerleme.Puan(s.No) > 0 ? $"en iyi {OyunIlerleme.Puan(s.No)}" : "");
+                puan.AddToClassList("seviye-puan");
+                var yildizlar = new VisualElement();
+                yildizlar.AddToClassList("yildizlar");
+                YildizCiz(yildizlar, OyunIlerleme.Yildiz(s.No));
+                kart.Add(ad);
+                kart.Add(puan);
+                kart.Add(yildizlar);
+                seviyeKap.Add(kart);
+            }
+        }
+
+        static void YildizCiz(VisualElement kap, int dolu)
+        {
+            kap.Clear();
+            for (int i = 0; i < 3; i++)
+            {
+                var y = new VisualElement();
+                y.AddToClassList("yildiz");
+                y.EnableInClassList("dolu", i < dolu);
+                kap.Add(y);
+            }
+        }
+
+        void SeviyeyiBaslat(OyunHesabi.Seviye s)
+        {
+            if (s == null || !OyunIlerleme.Acik(s.No)) return;
+            seviye = s;
             oyuncu = new OyunHesabi.Sonuc();
             akilli = new OyunHesabi.Sonuc();
             siradaki = 0;
+            karanlikSuresi = 0;
+            System.Array.Clear(bosYanmaSuresi, 0, bosYanmaSuresi.Length);
+            sonKocZamani = Time.time + 6f; // tanıtım bitmeden koçluk başlamasın
             sim.YoluTemizle();
+            sim.ElKontrolLambalari = oyuncuLambalari;
             System.Array.Clear(oyuncuLambalari, 0, oyuncuLambalari.Length);
             DugmeleriGuncelle();
             baslangic = sonSim = sim.SimTimeSec;
             Oynuyor = true;
-            LumaSes.Sustur();
+            if (ust != null) ust.text = $"LAMBA USTASI · {s.No}. {s.Ad.ToUpper(new System.Globalization.CultureInfo("tr-TR"))}";
             giris.AddToClassList("gizli");
+            sonucEkrani.AddToClassList("gizli");
             panel.RemoveFromClassList("gizli");
+            LumaSes.Sustur();
+            Soyle(s.Tanitim);
         }
 
         void Degistir(int no)
@@ -108,7 +191,6 @@ namespace AkilliAydinlatma
         {
             if (!Oynuyor) return;
 
-            // 1–5 tuşları (Input System; ana klavye ve sayı tuş takımı)
             var k = Keyboard.current;
             if (k != null)
             {
@@ -120,11 +202,10 @@ namespace AkilliAydinlatma
             }
 
             double gecen = sim.SimTimeSec - baslangic;
-            while (siradaki < OyunHesabi.Trafik.Length && OyunHesabi.Trafik[siradaki].Zaman <= gecen
-                   && sim.Spawn(OyunHesabi.Trafik[siradaki].HizKmh))
+            while (siradaki < seviye.Trafik.Length && seviye.Trafik[siradaki].Zaman <= gecen
+                   && sim.Spawn(seviye.Trafik[siradaki].HizKmh))
                 siradaki++;
 
-            // Geçen karenin ölçümü (oyuncu ve akıllı sistem aynı nesnelerle)
             double dt = sim.SimTimeSec - sonSim;
             sonSim = sim.SimTimeSec;
             if (dt > 0)
@@ -132,12 +213,13 @@ namespace AkilliAydinlatma
                 var nesneler = sim.Nesneler;
                 var s = sim.State;
                 int yoldaki = OyunHesabi.YoldakiNesne(nesneler);
-                oyuncu.Ekle(dt, yoldaki, OyunHesabi.KaranliktakiNesne(nesneler, oyuncuLambalari),
-                            OyunHesabi.Guc(oyuncuLambalari), s.NormalPowerW);
+                int karanlikta = OyunHesabi.KaranliktakiNesne(nesneler, oyuncuLambalari);
+                oyuncu.Ekle(dt, yoldaki, karanlikta, OyunHesabi.Guc(oyuncuLambalari), s.NormalPowerW);
                 akilli.Ekle(dt, yoldaki, OyunHesabi.KaranliktakiNesne(nesneler, s.Lamps), s.PowerW, s.NormalPowerW);
+                Kocluk(dt, nesneler, karanlikta);
             }
 
-            double kalan = OyunHesabi.SureSn - gecen;
+            double kalan = seviye.SureSn - gecen;
             sure.text = $"{Mathf.CeilToInt((float)System.Math.Max(0, kalan))}";
             durum.text = $"Karanlıkta kalma: {ArayuzPaneli.SayiYaz(oyuncu.KaranlikSn, "0.0")} sn · " +
                          $"harcanan: {ArayuzPaneli.SayiYaz(oyuncu.EnerjiWh, "0.00")} Wh · " +
@@ -145,11 +227,65 @@ namespace AkilliAydinlatma
             if (kalan <= 0) Bitir();
         }
 
+        // LUMA'nın canlı koçluğu: sabit cümleler (önbellekte), en az KocAraligi sn arayla, LUMA meşgulse atlanır
+        void Kocluk(double dt, System.Collections.Generic.IReadOnlyList<TrackedObject> nesneler, int karanlikta)
+        {
+            karanlikSuresi = karanlikta > 0 ? karanlikSuresi + dt : 0;
+            for (int i = 0; i < bosYanmaSuresi.Length; i++)
+            {
+                bool yakindaBiriVar = false;
+                foreach (var o in nesneler)
+                    if (OyunHesabi.Yolda(o.Position) && System.Math.Abs(o.Position - (i + 1)) < 1.6) yakindaBiriVar = true;
+                bosYanmaSuresi[i] = oyuncuLambalari[i] > 0 && !yakindaBiriVar ? bosYanmaSuresi[i] + dt : 0;
+            }
+            if (Time.time < sonKocZamani || LumaSes.Mesgul) return;
+
+            if (karanlikSuresi >= KaranlikEsigi)
+            {
+                foreach (var o in nesneler)
+                {
+                    if (!OyunHesabi.Yolda(o.Position) || !OyunHesabi.Karanlikta(o, oyuncuLambalari)) continue;
+                    int i = OyunHesabi.IlgiliLamba(o.Position);
+                    if (oyuncuLambalari[i] > 0 && o.Type == ObjectType.Car)
+                        Koc($"Araç geliyor, {i + 2}. lambayı da yakın; sürücü önünü görmeli.");
+                    else
+                        Koc($"{i + 1}. lambayı yakın, karanlıkta biri var!");
+                    return;
+                }
+            }
+            for (int i = 0; i < bosYanmaSuresi.Length; i++)
+                if (bosYanmaSuresi[i] >= IsrafEsigi)
+                {
+                    bosYanmaSuresi[i] = 0;
+                    Koc($"{i + 1}. lamba boşa yanıyor, söndürebilirsiniz.");
+                    return;
+                }
+        }
+
+        void Koc(string metin)
+        {
+            sonKocZamani = Time.time + KocAraligi;
+            Soyle(metin);
+        }
+
+        void Soyle(string metin)
+        {
+            if (sohbet != null) sohbet.LumaSoylesin(metin);
+            else LumaSes.Konus(metin);
+        }
+
         void Bitir()
         {
             Oynuyor = false;
             panel.AddToClassList("gizli");
+            int yildiz = OyunHesabi.Yildiz(oyuncu.Puan, akilli.Puan);
+            int puan = (int)System.Math.Round(oyuncu.Puan);
+            bool yeniAcildi = seviye.No < OyunHesabi.Seviyeler.Length && !OyunIlerleme.Acik(seviye.No + 1);
+            OyunIlerleme.Kaydet(seviye.No, yildiz, puan);
+            yeniAcildi &= OyunIlerleme.Acik(seviye.No + 1);
 
+            sonucBaslik.text = $"{seviye.No}. {seviye.Ad}: {puan} puan";
+            YildizCiz(yildizKap, yildiz);
             sonucTablo.Clear();
             Satir("", "Siz", "Akıllı sistem", baslik: true);
             Satir("Karanlıkta kalma", $"{S(oyuncu.KaranlikSn, "0.0")} sn", $"{S(akilli.KaranlikSn, "0.0")} sn");
@@ -158,15 +294,21 @@ namespace AkilliAydinlatma
             Satir("Tasarruf", $"%{S(oyuncu.TasarrufYuzde, "0")}", $"%{S(akilli.TasarrufYuzde, "0")}");
             Satir("PUAN", S(oyuncu.Puan, "0"), S(akilli.Puan, "0"), vurgu: true);
 
-            int fark = (int)System.Math.Round(oyuncu.Puan) - (int)System.Math.Round(akilli.Puan);
-            string metin = fark > 0
-                ? $"Tebrikler, akıllı sistemi {fark} puanla geçtiniz!"
-                : fark == 0
-                    ? "Berabere! Akıllı sistem kadar iyi yönettiniz."
-                    : $"Akıllı sistem {-fark} puan önde: kimseyi karanlıkta bırakmadan yüzde {S(akilli.TasarrufYuzde, "0")} tasarruf etti.";
+            bool sonSeviye = seviye.No >= OyunHesabi.Seviyeler.Length;
+            sonrakiDugme.SetEnabled(!sonSeviye && OyunIlerleme.Acik(seviye.No + 1));
+            string metin = yildiz switch
+            {
+                3 => "Harika! Üç yıldız: beni yakaladınız, hatta geçtiniz.",
+                2 => "İki yıldız! Bana çok yaklaştınız; biraz daha tutumlu olursanız geçersiniz.",
+                1 => "Bir yıldız. Herkes güvende ama enerjiyi daha iyi kullanabilirsiniz.",
+                _ => "Bu sefer olmadı: yoldan geçenler karanlıkta kaldı. Bir daha deneyin.",
+            };
+            if (yeniAcildi) metin += " Sonraki seviye açıldı.";
+            else if (sonSeviye && yildiz >= 1) metin += " Tüm seviyeleri bitirdiniz!";
             karar.text = metin;
             sonucEkrani.RemoveFromClassList("gizli");
-            LumaSes.Konus(metin);
+            LumaSes.Sustur();
+            Soyle(metin);
         }
 
         static string S(double d, string bicim) => ArayuzPaneli.SayiYaz(d, bicim);
