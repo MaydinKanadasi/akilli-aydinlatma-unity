@@ -217,7 +217,7 @@
                 <ui:Label class="giris-ara-baslik" text="Dersler" />
                 <ui:Label class="giris-metin" text="Karmaşık Mühendislik Tasarımı (MOS2-4701): sistem davranışı, sensörler, enerji tasarrufu, dijital ikiz.&#10;Bilgisayar Grafiklerinin Temelleri: elle anahtar kare animasyonları (yaya yürüyüşü, LUMA, kamera turu), ışıklandırma ve gölgelendirme (gölge, emission, bloom, gece-gündüz geçişi)." />
                 <ui:Label class="giris-ara-baslik" text="LUMA" />
-                <ui:Label class="giris-metin" text="Adını ışık birimi lümenden alan yapay zekâ asistanı. Doğal dille komut alır (gece yap, araç gönder) ve enerji tasarrufunu açıklar; cevaplarını sesli verir." />
+                <ui:Label class="giris-metin" text="Adını ışık birimi lümenden alan yapay zekâ asistanı. Doğal dille komut alır (gece yap, araç gönder) ve enerji tasarrufunu açıklar; cevaplarını sesli verir. Ses: ElevenLabs (elevenlabs.io), yedek ses macOS Yelda." />
             </ui:ScrollView>
         </ui:VisualElement>
     </ui:VisualElement>
