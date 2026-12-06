@@ -22,7 +22,7 @@ namespace AkilliAydinlatma
         [SerializeField] LumaKontrol luma;
 
         SimulasyonYoneticisi sim;
-        VisualElement sohbet, balon, balonEtiketler;
+        VisualElement sohbet, balon, balonEtiketler, balonKuyruk;
         Label balonMetin;
         ScrollView mesajlar;
         TextField giris;
@@ -51,6 +51,7 @@ namespace AkilliAydinlatma
             }
             balonMetin = kok.Q<Label>("luma-balon-metin");
             balonEtiketler = kok.Q("luma-balon-etiketler");
+            balonKuyruk = balon.Q(className: "luma-balon-kuyruk");
             mesajlar = kok.Q<ScrollView>("sohbet-mesajlar");
             giris = kok.Q<TextField>("sohbet-metin");
             gonder = kok.Q<Button>("sohbet-gonder");
@@ -246,8 +247,17 @@ namespace AkilliAydinlatma
             Vector3 ekran = kamera.WorldToScreenPoint(luma.BalonNoktasi);
             if (ekran.z < 0f) return; // kameranın arkasında
             Vector2 p = RuntimePanelUtils.ScreenToPanel(balon.panel, new Vector2(ekran.x, Screen.height - ekran.y));
-            balon.style.left = p.x;
-            balon.style.top = p.y;
+            // Balon LUMA'nın tam üstünde ortalı açılır; ekranın dışına taşacaksa içeri kayar, kuyruk LUMA'yı
+            // göstermeye devam eder. USS'te translate -40px: kutunun sol kenarı = left - 40.
+            const float Kenar = 12f, Kayma = 40f;
+            float panelGenislik = balon.panel.visualTree.layout.width;
+            float kutu = balon.layout.width;
+            float sol = kutu > 0f ? p.x - kutu / 2f : p.x - Kayma;
+            if (kutu > 0f && panelGenislik > 0f) sol = Mathf.Clamp(sol, Kenar, Mathf.Max(Kenar, panelGenislik - kutu - Kenar));
+            balon.style.left = sol + Kayma;
+            balon.style.top = Mathf.Max(p.y, balon.layout.height + Kenar); // translate -100%: top = alt kenar
+            if (balonKuyruk != null && kutu > 0f)
+                balonKuyruk.style.left = Mathf.Clamp(p.x - sol - 10f, 14f, kutu - 30f);
         }
 
         // ---- Geçmiş listesi ----

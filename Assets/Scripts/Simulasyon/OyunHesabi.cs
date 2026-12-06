@@ -30,6 +30,9 @@ namespace AkilliAydinlatma
             public readonly string Ad, Tanitim;
             public readonly double SureSn;
             public readonly (double Zaman, double HizKmh)[] Trafik;
+            // Simülasyon hız çarpanı (SimulasyonYoneticisi.DisCarpan). Yayalar gerçek yürüme hızında çok yavaş: yaya seviyesi
+            // 3,5x oynar (5x kullanıcıya çok hızlı geldi). Süre ve trafik zamanları simülasyon saniyesidir (3,5x'te 105 sn ≈ 30 sn).
+            public double ZamanCarpani = 1;
 
             public Seviye(int no, string ad, string tanitim, double sureSn, params (double, double)[] trafik)
             {
@@ -39,8 +42,8 @@ namespace AkilliAydinlatma
 
         public static readonly Seviye[] Seviyeler =
         {
-            new Seviye(1, "İlk yaya", "Birinci seviye. Kaldırımdan yayalar geçecek. Yalnızca yayanın yanındaki lambayı yakmanız yeterli.",
-                40, (1, 6), (12, 5.5)),
+            new Seviye(1, "İlk yaya", "Birinci seviye. Kaldırımdan yayalar geçecek; zaman hızlandırılmış akıyor. Yalnızca yayanın yanındaki lambayı yakmanız yeterli.",
+                105, (1, 6), (35, 5.5), (70, 6)) { ZamanCarpani = 3.5 },
             new Seviye(2, "Tek araç", "İkinci seviye. Araçlar saatte elli kilometreyle geliyor. Aracın bulunduğu lambayla birlikte önündeki lamba da yanmalı.",
                 40, (1, 50), (14, 50), (27, 50)),
             new Seviye(3, "Hızlı araç", "Üçüncü seviye. Araçlar çok hızlı; lambaları önceden yakmanız gerekecek. Geç kalmayın.",

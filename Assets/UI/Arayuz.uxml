@@ -157,18 +157,23 @@
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:VisualElement name="oyun-paneli" class="gece-paneli gizli">
-            <ui:Label name="oyun-ust" text="LAMBA USTASI" class="gece-ust" />
-            <ui:Label name="oyun-sure" text="60" class="gece-saat" />
-            <ui:VisualElement class="satir oyun-lambalar">
+        <!-- Oyun ekranı (6 Aralık): sol üstte küçük bilgi kutusu, altta lamba düğmeleri; yol ve araçlar açık kalır -->
+        <ui:VisualElement name="oyun-paneli" class="oyun-hud gizli" picking-mode="Ignore">
+            <ui:VisualElement class="oyun-ust-kutu">
+                <ui:Label name="oyun-ust" text="LAMBA USTASI" class="gece-ust" />
+                <ui:VisualElement class="satir oyun-ust-satir">
+                    <ui:Label name="oyun-sure" text="30" class="oyun-sure" />
+                    <ui:Label name="oyun-durum" class="oyun-durum" />
+                </ui:VisualElement>
+                <ui:Button name="oyun-cik" text="‹ Menü" class="dugme kucuk menu-dugmesi" />
+            </ui:VisualElement>
+            <ui:VisualElement class="oyun-alt-kutu">
                 <ui:Button name="oyun-lamba-1" text="1" class="dugme oyun-lamba" />
                 <ui:Button name="oyun-lamba-2" text="2" class="dugme oyun-lamba" />
                 <ui:Button name="oyun-lamba-3" text="3" class="dugme oyun-lamba" />
                 <ui:Button name="oyun-lamba-4" text="4" class="dugme oyun-lamba" />
                 <ui:Button name="oyun-lamba-5" text="5" class="dugme oyun-lamba" />
             </ui:VisualElement>
-            <ui:Label name="oyun-durum" class="gece-durum" />
-            <ui:Button name="oyun-cik" text="‹ Menü" class="dugme menu-dugmesi" />
         </ui:VisualElement>
         <ui:VisualElement name="oyun-sonuc" class="gece-ozet gizli">
             <ui:VisualElement class="gece-ozet-kutu">

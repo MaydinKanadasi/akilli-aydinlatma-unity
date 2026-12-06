@@ -35,6 +35,7 @@ namespace AkilliAydinlatma
 
         SimulasyonYoneticisi sim;
         SohbetPaneli sohbet;
+        LumaKontrol luma;
         VisualElement kok, giris, panel, sonucEkrani, sonucTablo, seviyeKap, yildizKap;
         Label sure, durum, karar, ust, sonucBaslik;
         Button sonrakiDugme;
@@ -53,10 +54,17 @@ namespace AkilliAydinlatma
 
         public bool Oynuyor { get; private set; }
 
+        // Seviye başında önce LUMA anlatır (simülasyon donuk), sonra 3-2-1 geri sayım, sonra oyun başlar
+        enum Asama { Yok, Tanitim, GeriSayim, Oyun }
+        Asama asama;
+        float asamaZamani;
+        const float GeriSayimSn = 3f;
+
         void Start()
         {
             sim = GetComponent<SimulasyonYoneticisi>();
             sohbet = GetComponent<SohbetPaneli>();
+            luma = FindAnyObjectByType<LumaKontrol>();
             kok = GetComponent<UIDocument>().rootVisualElement;
             giris = kok?.Q("oyun-giris");
             panel = kok?.Q("oyun-paneli");
@@ -99,6 +107,8 @@ namespace AkilliAydinlatma
         public void Ac()
         {
             Oynuyor = false;
+            asama = Asama.Yok;
+            sim.DisCarpan = 1;
             sim.YoluTemizle();
             sim.SetNight(true);
             sim.SetPaused(false);
@@ -107,6 +117,7 @@ namespace AkilliAydinlatma
             sim.ElKontrolLambalari = oyuncuLambalari;
             DugmeleriGuncelle();
             kok.AddToClassList("oyun-modu");
+            if (luma != null) luma.KenaraCekil(true);
             SeviyeKartlariniKur();
             giris.RemoveFromClassList("gizli");
             panel.AddToClassList("gizli");
@@ -164,8 +175,14 @@ namespace AkilliAydinlatma
             sim.ElKontrolLambalari = oyuncuLambalari;
             System.Array.Clear(oyuncuLambalari, 0, oyuncuLambalari.Length);
             DugmeleriGuncelle();
-            baslangic = sonSim = sim.SimTimeSec;
-            Oynuyor = true;
+            sim.SetTimeScale(1);
+            sim.DisCarpan = s.ZamanCarpani;
+            sim.SetPaused(true); // LUMA anlatırken trafik yok, süre işlemez
+            asama = Asama.Tanitim;
+            asamaZamani = Time.time;
+            Oynuyor = false;
+            sure.text = "";
+            durum.text = "LUMA anlatıyor…";
             if (ust != null) ust.text = $"LAMBA USTASI · {s.No}. {s.Ad.ToUpper(new System.Globalization.CultureInfo("tr-TR"))}";
             giris.AddToClassList("gizli");
             sonucEkrani.AddToClassList("gizli");
@@ -189,6 +206,27 @@ namespace AkilliAydinlatma
 
         void Update()
         {
+            if (asama == Asama.Tanitim)
+            {
+                // Ses isteği bekleniyorsa ya da LUMA konuşuyorsa bekle (en az 1 sn; ses kapalıysa hemen geçer)
+                if (Time.time - asamaZamani > 1f && !LumaSes.Mesgul) { asama = Asama.GeriSayim; asamaZamani = Time.time; }
+                return;
+            }
+            if (asama == Asama.GeriSayim)
+            {
+                float kalanSayim = GeriSayimSn - (Time.time - asamaZamani);
+                if (kalanSayim > 0f)
+                {
+                    sure.text = Mathf.CeilToInt(kalanSayim).ToString();
+                    durum.text = "Hazır olun…";
+                    return;
+                }
+                asama = Asama.Oyun;
+                sim.SetPaused(false);
+                baslangic = sonSim = sim.SimTimeSec;
+                sonKocZamani = Time.time + 2f;
+                Oynuyor = true;
+            }
             if (!Oynuyor) return;
 
             var k = Keyboard.current;
@@ -216,11 +254,11 @@ namespace AkilliAydinlatma
                 int karanlikta = OyunHesabi.KaranliktakiNesne(nesneler, oyuncuLambalari);
                 oyuncu.Ekle(dt, yoldaki, karanlikta, OyunHesabi.Guc(oyuncuLambalari), s.NormalPowerW);
                 akilli.Ekle(dt, yoldaki, OyunHesabi.KaranliktakiNesne(nesneler, s.Lamps), s.PowerW, s.NormalPowerW);
-                Kocluk(dt, nesneler, karanlikta);
+                Kocluk(dt / seviye.ZamanCarpani, nesneler, karanlikta); // koçluk eşikleri gerçek saniye
             }
 
             double kalan = seviye.SureSn - gecen;
-            sure.text = $"{Mathf.CeilToInt((float)System.Math.Max(0, kalan))}";
+            sure.text = $"{Mathf.CeilToInt((float)System.Math.Max(0, kalan / seviye.ZamanCarpani))}"; // gerçek saniye
             durum.text = $"Karanlıkta kalma: {ArayuzPaneli.SayiYaz(oyuncu.KaranlikSn, "0.0")} sn · " +
                          $"harcanan: {ArayuzPaneli.SayiYaz(oyuncu.EnerjiWh, "0.00")} Wh · " +
                          $"tasarruf %{ArayuzPaneli.SayiYaz(oyuncu.TasarrufYuzde, "0")}";
@@ -277,6 +315,8 @@ namespace AkilliAydinlatma
         void Bitir()
         {
             Oynuyor = false;
+            asama = Asama.Yok;
+            sim.DisCarpan = 1;
             panel.AddToClassList("gizli");
             int yildiz = OyunHesabi.Yildiz(oyuncu.Puan, akilli.Puan);
             int puan = (int)System.Math.Round(oyuncu.Puan);
@@ -331,12 +371,17 @@ namespace AkilliAydinlatma
         void MenuyeDon()
         {
             Oynuyor = false;
+            asama = Asama.Yok;
+            sim.DisCarpan = 1;
+            sim.SetPaused(false);
+            sim.SetTimeScale(5);
             sim.ElKontrolLambalari = null; // lambalar yeniden akıllı sistemde
             LumaSes.Sustur();
             giris.AddToClassList("gizli");
             panel.AddToClassList("gizli");
             sonucEkrani.AddToClassList("gizli");
             kok.RemoveFromClassList("oyun-modu");
+            if (luma != null) luma.KenaraCekil(false);
             var menu = GetComponent<GirisMenusu>();
             if (menu != null) menu.Ac();
         }

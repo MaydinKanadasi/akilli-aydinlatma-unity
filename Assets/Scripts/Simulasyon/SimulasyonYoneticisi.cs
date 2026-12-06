@@ -280,7 +280,7 @@ namespace AkilliAydinlatma
                 // Dünya X = konum × lamba aralığı (1 birim = 1 m)
                 havuz[i].position = new Vector3((float)(n.Durum.Position * ControllerConfig.Default.LampSpacingM), p.y, p.z);
                 if (animatorler != null && i < animatorler.Length && animatorler[i] != null)
-                    animatorler[i].speed = YayaAnimasyonHizi(n.Durum.SpeedKmh, TimeScale, Paused);
+                    animatorler[i].speed = YayaAnimasyonHizi(n.Durum.SpeedKmh, TimeScale, Paused) * (float)DisCarpan;
             }
         }
 
