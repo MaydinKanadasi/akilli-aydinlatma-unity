@@ -120,6 +120,13 @@ namespace AkilliAydinlatma
 
         // ---- Aç / kapat ----
 
+        // Senaryo özet kartındaki "Başka senaryo": menü senaryo kartları açık gelir
+        public void SenaryolariAc()
+        {
+            donusPaneli = senaryoPaneli;
+            Ac();
+        }
+
         public void Ac()
         {
             sim.ElKontrolLambalari = null; // oyundan dönülünce lambalar akıllı sistemde

@@ -31,6 +31,7 @@ namespace AkilliAydinlatma
         static LumaSesKaynagi kaynak; // sahnede gizli nesne: AudioSource + coroutine'ler
         static Process surec;         // yedek ses süreci
         static int istekNo;           // yeni Konus/Sustur önceki isteğin cevabını geçersiz kılar
+        static bool istekte;          // /api/tts cevabı bekleniyor
         static readonly float[] olcum = new float[256];
 
         public static bool Acik
@@ -60,6 +61,9 @@ namespace AkilliAydinlatma
                 catch (InvalidOperationException) { return false; }
             }
         }
+
+        // Konuşuyor ya da sesi sunucudan bekliyor: başka cümle başlatılmasın (senaryo anlatımı)
+        public static bool Mesgul => istekte || Konusuyor;
 
         // Anlık ses şiddeti (0–1): ağız hareketi için. Yedek seste ölçülemez: -1 (sabit ritimle oynatılır).
         public static float Seviye
@@ -92,12 +96,14 @@ namespace AkilliAydinlatma
                 }
                 catch (IOException) { /* bozuk önbellek: yeniden iste */ }
             }
+            istekte = true;
             k.StartCoroutine(Iste(metin, dosya, no));
         }
 
         public static void Sustur()
         {
             istekNo++;
+            istekte = false;
             if (KaynakCaliyor) kaynak.Ses.Stop();
             try
             {
@@ -122,6 +128,7 @@ namespace AkilliAydinlatma
             istek.SetRequestHeader("Content-Type", "application/json; charset=utf-8");
             yield return istek.SendWebRequest();
             if (no != istekNo) yield break; // bu arada susturuldu ya da başka cümleye geçildi
+            istekte = false;
 
             if (istek.result == UnityWebRequest.Result.Success && istek.GetResponseHeader("x-sample-rate") == OrnekHizi.ToString())
             {

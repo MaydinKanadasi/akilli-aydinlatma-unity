@@ -59,6 +59,7 @@ namespace AkilliAydinlatma
         public int Gonderilen { get; private set; }  // yola giren nesne sayısı
         double baslangic;                             // senaryonun başladığı simülasyon zamanı
 
+        public event Action<Senaryo> Basladi;
         public event Action<Senaryo> Bitti;
 
         // Yolu boşaltır ve geceye geçer (senaryolar gece içindir; gündüz tüm lambalar kapalı)
@@ -69,6 +70,7 @@ namespace AkilliAydinlatma
             baslangic = sim.SimTimeSec;
             sim.YoluTemizle();
             sim.SetNight(true);
+            Basladi?.Invoke(senaryo);
         }
 
         public void Durdur() => Aktif = null;
