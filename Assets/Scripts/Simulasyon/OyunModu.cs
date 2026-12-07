@@ -120,7 +120,7 @@ namespace AkilliAydinlatma
             sim.SetNight(true);
             sim.SetPaused(false);
             sim.SetTimeScale(1);
-            System.Array.Clear(oyuncuLambalari, 0, oyuncuLambalari.Length);
+            Kis(); // hepsi kısık başlar
             sim.ElKontrolLambalari = oyuncuLambalari;
             DugmeleriGuncelle();
             kok.AddToClassList("oyun-modu");
@@ -189,7 +189,7 @@ namespace AkilliAydinlatma
             sonKocZamani = Time.time + 6f; // tanıtım bitmeden koçluk başlamasın
             sim.YoluTemizle();
             sim.ElKontrolLambalari = oyuncuLambalari;
-            System.Array.Clear(oyuncuLambalari, 0, oyuncuLambalari.Length);
+            Kis(); // hepsi kısık başlar
             DugmeleriGuncelle();
             sim.SetTimeScale(1);
             sim.DisCarpan = s.ZamanCarpani;
@@ -210,10 +210,16 @@ namespace AkilliAydinlatma
         void Degistir(int no)
         {
             if (!Oynuyor || (seviye != null && no < seviye.LumaLambaSayisi)) return; // LUMA'nın lambası
-            bool yak = oyuncuLambalari[no] == 0;
-            if (yak && seviye != null && seviye.TekLamba) System.Array.Clear(oyuncuLambalari, 0, oyuncuLambalari.Length); // eskisi söner
-            oyuncuLambalari[no] = yak ? 100 : 0;
+            bool yak = oyuncuLambalari[no] < 100;
+            if (yak && seviye != null && seviye.TekLamba) Kis(); // eskisi kısılır
+            oyuncuLambalari[no] = yak ? 100 : OyunHesabi.KisikYuzde;
             DugmeleriGuncelle();
+        }
+
+        // Oyuncunun lambalarının hepsi kısık (%20); LUMA'nın lambaları her kare akıllı sistemden gelir
+        void Kis()
+        {
+            for (int i = 0; i < oyuncuLambalari.Length; i++) oyuncuLambalari[i] = OyunHesabi.KisikYuzde;
         }
 
         void DugmeleriGuncelle()
@@ -222,7 +228,7 @@ namespace AkilliAydinlatma
             for (int i = 0; i < lambaDugmeleri.Length; i++)
             {
                 if (lambaDugmeleri[i] == null) continue;
-                lambaDugmeleri[i].EnableInClassList("acik", oyuncuLambalari[i] > 0);
+                lambaDugmeleri[i].EnableInClassList("acik", oyuncuLambalari[i] >= 100);
                 lambaDugmeleri[i].EnableInClassList("luma", i < luma);
                 lambaDugmeleri[i].text = i < luma ? $"%{oyuncuLambalari[i]}" : $"{i + 1}"; // LUMA'nın kıstığı yüzde görünür
             }
@@ -320,7 +326,7 @@ namespace AkilliAydinlatma
                 foreach (var o in nesneler)
                     if (OyunHesabi.Yolda(o.Position) && System.Math.Abs(o.Position - (i + 1)) < 1.6) yakindaBiriVar = true;
                 bool lumanin = i < seviye.LumaLambaSayisi;
-                bosYanmaSuresi[i] = oyuncuLambalari[i] > 0 && !yakindaBiriVar && !lumanin ? bosYanmaSuresi[i] + dt : 0;
+                bosYanmaSuresi[i] = oyuncuLambalari[i] >= 100 && !yakindaBiriVar && !lumanin ? bosYanmaSuresi[i] + dt : 0;
             }
             if (Time.time < sonKocZamani || LumaSes.Mesgul) return;
 
@@ -330,10 +336,10 @@ namespace AkilliAydinlatma
                 {
                     if (!OyunHesabi.Yolda(o.Position) || !OyunHesabi.Karanlikta(o, oyuncuLambalari)) continue;
                     int i = OyunHesabi.IlgiliLamba(o.Position);
-                    if (oyuncuLambalari[i] > 0 && o.Type == ObjectType.Car)
+                    if (oyuncuLambalari[i] >= OyunHesabi.AydinlikEsigi && o.Type == ObjectType.Car)
                         Koc($"Araç geliyor, {i + 2}. lambayı da yakın; sürücü önünü görmeli.");
                     else
-                        Koc($"{i + 1}. lambayı yakın, karanlıkta biri var!");
+                        Koc($"{i + 1}. lambayı tam yakın, orada biri var!");
                     return;
                 }
             }
@@ -341,7 +347,7 @@ namespace AkilliAydinlatma
                 if (bosYanmaSuresi[i] >= IsrafEsigi)
                 {
                     bosYanmaSuresi[i] = 0;
-                    Koc($"{i + 1}. lamba boşa yanıyor, söndürebilirsiniz.");
+                    Koc($"{i + 1}. lamba boşa tam yanıyor, kısabilirsiniz.");
                     return;
                 }
         }

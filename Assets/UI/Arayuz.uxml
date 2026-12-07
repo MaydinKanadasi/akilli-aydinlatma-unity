@@ -150,7 +150,7 @@
         <ui:VisualElement name="oyun-giris" class="gece-ozet gizli">
             <ui:VisualElement class="gece-ozet-kutu">
                 <ui:Label text="Lamba Ustası" class="giris-panel-baslik" />
-                <ui:Label class="giris-metin" text="Sokak lambalarını siz yönetin! Düğmelere tıklayın ya da 1–5 tuşlarına basın: lamba yanar ya da söner. Yayanın yanındaki lambayı, arabanın da yanındaki ve önündeki lambayı yakın; kimsenin olmadığı yerde söndürün. Üç görev var, her birinin kendi kuralı var. Herkes aydınlıkta kalırsa bir yıldız, elektrik de tasarruf ederseniz iki ve üç yıldız." />
+                <ui:Label class="giris-metin" text="Sokak lambalarını siz yönetin! Lambalar hiç sönmez, kısık yanar. Düğmelere tıklayın ya da 1–5 tuşlarına basın: lamba kısıktan tama, tamdan kısığa geçer. Yayanın yanındaki lambayı, arabanın da yanındaki ve önündeki lambayı tam yakın; kimsenin olmadığı yerde kısın. Üç görev var, her birinin kendi kuralı var. Herkes aydınlıkta kalırsa bir yıldız, elektrik de tasarruf ederseniz iki ve üç yıldız." />
                 <ui:VisualElement name="oyun-seviyeler" class="oyun-seviyeler" />
                 <ui:VisualElement class="satir gece-dugmeler">
                     <ui:Button name="oyun-giris-menu" text="‹ Menü" class="dugme menu-dugmesi" />

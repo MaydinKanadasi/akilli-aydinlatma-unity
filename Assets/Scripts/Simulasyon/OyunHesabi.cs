@@ -4,14 +4,18 @@ using System.Collections.Generic;
 namespace AkilliAydinlatma
 {
     // "Sen mi akıllı sistem mi?" oyununun kuralları ve puanı (UnityEngine'e bağlı değil; testler doğrudan kullanır).
-    //  - Oyuncu 5 lambayı yakıp söndürür (%0 / %100); aynı trafikte akıllı sistem de (6 kural) ölçülür.
-    //  - Güvenlik: yaya, en yakınındaki lamba kapalıysa "karanlıkta"dır; araç, bulunduğu lamba ya da önündeki
-    //    lamba kapalıysa (sürücü önünü göremez; Kural 4'ün gerekçesi). Güvenlik puanı = karanlıkta kalınmayan
-    //    nesne-saniye oranı (yüzde). Akıllı sistem bu koşulu her zaman sağlar (araçta önden en az 1 lamba %100).
+    //  - Oyuncu lambaları kısık (%20) ile tam (%100) arasında değiştirir (7 Aralık: sönmez, PWM ile kısılır; ekran
+    //    çok kararmasın); aynı trafikte akıllı sistem de (6 kural) ölçülür.
+    //  - Güvenlik: yaya, en yakınındaki lamba %40'tan azsa "karanlıkta"dır; araç, bulunduğu ya da önündeki lamba
+    //    %40'tan azsa (sürücü önünü göremez; Kural 4'ün gerekçesi). Kısık lamba güvenli sayılmaz. Yalnızca lambaların
+    //    aydınlattığı bölgede (1. ile 5. lambanın yarım aralık ötesi) ölçülür. Güvenlik puanı = karanlıkta kalınmayan
+    //    nesne-saniye oranı (yüzde). Akıllı sistem bu koşulu her zaman sağlar (bulunduğu ve önden en az 1 lamba %100).
     //  - Tasarruf: normal sisteme (gece hepsi yüzde 100, 500 W) göre harcanmayan enerji (yüzde).
     //  - Puan = yüzde 60 güvenlik + yüzde 40 tasarruf. Hepsini yakmak 60, hepsini söndürmek 40 puan eder.
     public static class OyunHesabi
     {
+        public const int KisikYuzde = 20;     // oyuncunun lambasının kısık hâli
+        public const int AydinlikEsigi = 40;  // bu yüzdenin altı "karanlık" sayılır
         public const double SureSn = 60;
         public const double GuvenlikAgirligi = 0.6;
 
@@ -111,10 +115,12 @@ namespace AkilliAydinlatma
 
         public static bool Karanlikta(TrackedObject o, int[] lambalar)
         {
+            // Lambaların aydınlattığı bölgenin dışında (yola giriş öncesi, son lambadan sonra) ölçülmez
+            if (o.Position < 0.5 || o.Position > KontrolMantigi.LampCount + 0.5) return false;
             int i = IlgiliLamba(o.Position);
-            if (lambalar[i] == 0) return true;
-            // Araç: önündeki lamba da yanmalı (son lambadaysa önü yolun sonu)
-            return o.Type == ObjectType.Car && i + 1 < lambalar.Length && lambalar[i + 1] == 0;
+            if (lambalar[i] < AydinlikEsigi) return true;
+            // Araç: önündeki lamba da aydınlık olmalı (son lambadaysa önü yolun sonu)
+            return o.Type == ObjectType.Car && i + 1 < lambalar.Length && lambalar[i + 1] < AydinlikEsigi;
         }
 
         public static double Guc(int[] lambalar)

@@ -119,6 +119,7 @@ namespace AkilliAydinlatma.Tests
         static int[] GerekenLambalar(IReadOnlyList<TrackedObject> nesneler)
         {
             var l = new int[KontrolMantigi.LampCount];
+            for (int k = 0; k < l.Length; k++) l[k] = OyunHesabi.KisikYuzde; // oyuncunun lambaları hiç sönmez
             foreach (var o in nesneler)
             {
                 if (!OyunHesabi.Yolda(o.Position)) continue;
@@ -169,9 +170,12 @@ namespace AkilliAydinlatma.Tests
             Assert.AreEqual(0, hepsiAcik.TasarrufYuzde, 1e-9);
             Assert.AreEqual(60, hepsiAcik.Puan, 1e-9);
 
-            var (hepsiKapali, _) = Oyna(_ => new int[5]);
-            Assert.AreEqual(0, hepsiKapali.GuvenlikPuani, 1e-9);
-            Assert.AreEqual(40, hepsiKapali.Puan, 1e-9);
+            // Hepsi kısık: lambaların aydınlattığı bölgedeki herkes karanlıkta (güvenlik yalnızca o bölgede ölçülür)
+            var k = OyunHesabi.KisikYuzde;
+            var (hepsiKisik, _) = Oyna(_ => new[] { k, k, k, k, k });
+            Assert.Less(hepsiKisik.GuvenlikPuani, 30);
+            Assert.AreEqual(100 - k, hepsiKisik.TasarrufYuzde, 1e-6);
+            Assert.Less(hepsiKisik.Puan, 60, "Hepsini kısık bırakmak hepsini yakmaktan kötü");
 
             // Akıllı sistem kimseyi karanlıkta bırakmaz ve tasarruf eder
             Assert.AreEqual(0, akilli.KaranlikSn, 1e-9);
