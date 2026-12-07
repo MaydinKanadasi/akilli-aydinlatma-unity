@@ -153,6 +153,19 @@ namespace AkilliAydinlatma
             return true;
         }
 
+        // Belirli bir konuma nesne koyar ("Tahmin Et!" sahneleri; takip mesafesine bakılmaz). Havuz doluysa false.
+        public bool Yerlestir(double speedKmh, double position)
+        {
+            var tur = KontrolMantigi.ClassifyBySpeed(speedKmh);
+            var kullanilan = new bool[HavuzBoyu(tur)];
+            foreach (var n in nesneler)
+                if (n.Durum.Type == tur && n.GorselNo < kullanilan.Length) kullanilan[n.GorselNo] = true;
+            int no = System.Array.IndexOf(kullanilan, false);
+            if (no < 0) return false;
+            nesneler.Add(new YoldakiNesne { Durum = new TrackedObject(tur, speedKmh, position), GorselNo = no });
+            return true;
+        }
+
         // En son gönderilen nesnenin hızını değiştirir; tür de hıza göre yeniden belirlenir.
         // Tür değişirse (yaya ↔ araç) yeni türün havuzundan model alır.
         public void SetObjectSpeed(double speedKmh)

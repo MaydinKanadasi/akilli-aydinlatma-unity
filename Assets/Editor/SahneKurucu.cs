@@ -152,7 +152,8 @@ public static class SahneKurucu
         simGo.AddComponent<SenaryoKontrol>(); // hazır senaryolar (arayüzdeki düğmeler)
         simGo.AddComponent<SenaryoAnlatici>(); // LUMA'nın senaryo anlatımı ve senaryo sonu özet kartı
         simGo.AddComponent<ButunGece>();      // menüdeki "Bütün gece" modu ve özet ekranı
-        simGo.AddComponent<OyunModu>();       // menüdeki "Sen mi akıllı sistem mi?" oyunu
+        simGo.AddComponent<OyunModu>();       // menüdeki "Lamba Ustası" oyunu
+        simGo.AddComponent<TahminModu>();     // menüdeki "Tahmin Et!" bilgi oyunu
         simGo.AddComponent<ArayuzPaneli>();
         simGo.AddComponent<SohbetPaneli>().Baglan(luma); // LUMA sohbet kutusu (sağ alt)
         return belge;

@@ -222,7 +222,7 @@
     padding: 28px 30px;
 }
 .giris-sol { width: 500px; }
-.giris-sag { width: 620px; max-height: 760px; margin-left: 28px; }
+.giris-sag { width: 760px; max-height: 790px; margin-left: 28px; }
 .kok .giris-baslik { font-size: 34px; -unity-font-style: bold; color: #f5c542; letter-spacing: 1px; white-space: normal; }
 .kok .giris-alt { font-size: 16px; color: #8b94ab; white-space: normal; margin: 6px 0 22px 0; }
 .giris-dugme { height: 46px; font-size: 18px; margin: 0 0 10px 0; -unity-text-align: middle-left; padding-left: 18px; }
@@ -245,6 +245,12 @@
 .kok .kart-baslik { font-size: 20px; -unity-font-style: bold; color: #f5c542; }
 .kok .kart-aciklama { font-size: 15px; white-space: normal; color: #e6e9f2; }
 .kok .kart-bilgi { font-size: 13px; color: #8b94ab; }
+/* Senaryo ve oyun kartları iki sütunda; yazılar sola dayalı, kart içinde bilgi satırı en altta */
+.kart-izgara { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.kart-izgara .kart { width: 49%; padding: 12px 14px; justify-content: space-between; }
+.kok .kart-izgara .kart-baslik { font-size: 18px; -unity-text-align: upper-left; }
+.kok .kart-izgara .kart-aciklama { font-size: 14px; -unity-text-align: upper-left; margin: 4px 0 6px 0; flex-grow: 1; }
+.kok .kart-izgara .kart-bilgi { -unity-text-align: upper-left; }
 
 /* Bütün gece modu: simülasyon arayüzü gizlenir, üstte saat paneli; bitince ortada özet */
 .gece-modu #panel, .gece-modu #goster, .gece-modu #menu-kucuk, .gece-modu #sohbet, .gece-modu #sohbet-ac, .gece-modu #luma-balon { display: none; }
@@ -367,3 +373,39 @@
     background-color: rgba(11, 16, 32, 0.8); border-width: 1px; border-color: #26304a; border-radius: 12px; padding: 8px 10px;
 }
 .oyun-alt-kutu .oyun-lamba { width: 54px; height: 46px; font-size: 20px; margin: 0 4px; }
+
+/* Tahmin Et! (TahminModu): altta soru kartı (soru, 2x2 şık, açıklama, 5 lamba kutusu); sol üst bilgi kutusu oyunla ortak */
+.tahmin-alt-kutu {
+    position: absolute; bottom: 16px; left: 50%; translate: -50% 0; width: 880px;
+    background-color: rgba(11, 16, 32, 0.9); border-width: 1px; border-color: #f5c542; border-radius: 14px;
+    padding: 14px 18px;
+}
+.kok .tahmin-soru { font-size: 19px; white-space: normal; -unity-font-style: bold; margin-bottom: 10px; }
+.tahmin-siklar { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.tahmin-sik { width: 49%; height: 44px; font-size: 18px; margin: 0 0 8px 0; -unity-text-align: middle-left; padding-left: 14px; }
+.tahmin-sik.dogru { background-color: #166534; border-color: #4ade80; color: #ffffff; }
+.tahmin-sik.yanlis { background-color: #7f1d1d; border-color: #f87171; color: #ffffff; }
+.kok .tahmin-aciklama { font-size: 15px; white-space: normal; color: #e7e2d4; margin: 2px 0 8px 0; }
+.tahmin-alt-satir { justify-content: space-between; align-items: center; }
+.tahmin-lambalar { flex-direction: row; }
+.tahmin-lamba { width: 64px; height: 40px; margin-right: 6px; border-radius: 8px; border-width: 1px; border-color: #26304a;
+    background-color: #0f1524; align-items: center; justify-content: center; }
+.tahmin-lamba.soruldu { border-color: #f5c542; border-width: 2px; }
+.kok .tahmin-lamba-yazi { font-size: 14px; -unity-font-style: bold; -unity-text-align: middle-center; }
+.kok .tahmin-en-iyi { font-size: 15px; color: #f5c542; margin-top: 10px; }
+.kok .tahmin-puan { width: auto; min-width: 64px; margin-right: 10px; }
+.tahmin-modu #panel, .tahmin-modu #goster, .tahmin-modu #menu-kucuk, .tahmin-modu #sohbet, .tahmin-modu #sohbet-ac, .tahmin-modu .bildirim { display: none; }
+/* Soru geçişi: ortada kısa "Soru 6 / 10" yazısı; kartın üstünde soru numarası ve ilerleme noktaları */
+.tahmin-gecis {
+    position: absolute; left: 50%; top: 58%; translate: -50% -50%;
+    background-color: rgba(11, 16, 32, 0.92); border-width: 2px; border-color: #f5c542; border-radius: 18px;
+    padding: 14px 40px;
+}
+.kok .tahmin-gecis { font-size: 44px; -unity-font-style: bold; color: #f5c542; -unity-text-align: middle-center; }
+.tahmin-kart-ust { justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.kok .tahmin-soru-no { font-size: 15px; -unity-font-style: bold; color: #f5c542; letter-spacing: 2px; }
+.tahmin-ilerleme { flex-direction: row; }
+.tahmin-nokta { width: 14px; height: 14px; border-radius: 7px; margin-left: 6px; background-color: #26304a; border-width: 1px; border-color: #3a4766; }
+.tahmin-nokta.simdiki { background-color: #f5c542; border-color: #ffe08a; }
+.tahmin-nokta.dogru { background-color: #4ade80; border-color: #4ade80; }
+.tahmin-nokta.yanlis { background-color: #f87171; border-color: #f87171; }

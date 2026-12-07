@@ -114,18 +114,65 @@ namespace AkilliAydinlatma
             surec = null;
         }
 
-        // ---- ElevenLabs (/api/tts) ----
+        // ---- Önceden indirme ----
+        // Verilen cümlelerden önbellekte olmayanları arka planda sırayla indirir (çalmaz). Sunucu IP başına dakikada
+        // 8 ses isteğine izin verdiği için istekler OnIndirmeAraligi sn arayla gider; o an canlı bir istek varsa
+        // beklenir. Yeni çağrı eskisinin yerini alır. Oyunlar sabit cümlelerini böylece oyuncu gelmeden hazırlar.
+        public const float OnIndirmeAraligi = 9f;
+        static int onIndirmeNo;
 
-        static IEnumerator Iste(string metin, string dosya, int no)
+        public static void OnceIndir(System.Collections.Generic.IEnumerable<string> cumleler)
+        {
+            onIndirmeNo++;
+            if (!Acik || cumleler == null) return;
+            var liste = new System.Collections.Generic.List<string>();
+            foreach (var c in cumleler)
+                if (!string.IsNullOrWhiteSpace(c) && !liste.Contains(c.Trim())) liste.Add(c.Trim());
+            KaynakHazirla().StartCoroutine(OnceIndirAdimlari(liste, onIndirmeNo));
+        }
+
+        static IEnumerator OnceIndirAdimlari(System.Collections.Generic.List<string> liste, int no)
+        {
+            foreach (var metin in liste)
+            {
+                string dosya = OnbellekDosyasi(metin);
+                if (File.Exists(dosya)) continue;
+                yield return new WaitForSecondsRealtime(OnIndirmeAraligi);
+                while (istekte) yield return new WaitForSecondsRealtime(1f);
+                if (no != onIndirmeNo || File.Exists(dosya)) { if (no != onIndirmeNo) yield break; continue; }
+                using var istek = SesIstegi(metin);
+                yield return istek.SendWebRequest();
+                if (istek.result == UnityWebRequest.Result.Success && istek.GetResponseHeader("x-sample-rate") == OrnekHizi.ToString())
+                {
+                    try
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(dosya));
+                        File.WriteAllBytes(dosya, istek.downloadHandler.data);
+                    }
+                    catch (IOException) { /* önbelleğe yazılamadı: konuşurken yeniden istenir */ }
+                }
+                else if (istek.responseCode == 429) yield return new WaitForSecondsRealtime(30f); // sınır doldu: biraz bekle
+            }
+        }
+
+        static UnityWebRequest SesIstegi(string metin)
         {
             string govde = "{\"text\":" + JsonMetni(metin) + "}";
-            using var istek = new UnityWebRequest(Adres, UnityWebRequest.kHttpVerbPOST)
+            var istek = new UnityWebRequest(Adres, UnityWebRequest.kHttpVerbPOST)
             {
                 uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(govde)),
                 downloadHandler = new DownloadHandlerBuffer(),
                 timeout = ZamanAsimiSn,
             };
             istek.SetRequestHeader("Content-Type", "application/json; charset=utf-8");
+            return istek;
+        }
+
+        // ---- ElevenLabs (/api/tts) ----
+
+        static IEnumerator Iste(string metin, string dosya, int no)
+        {
+            using var istek = SesIstegi(metin);
             yield return istek.SendWebRequest();
             if (no != istekNo) yield break; // bu arada susturuldu ya da başka cümleye geçildi
             istekte = false;
