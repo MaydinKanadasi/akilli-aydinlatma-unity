@@ -56,6 +56,41 @@ namespace AkilliAydinlatma.Tests
             finally { Object.DestroyImmediate(sim.gameObject); }
         }
 
+        // Yıldızlar (çocuklara göre): 60 / 70 / 80; akıllı sistemin bile ulaşamadığı yoğun seviyede eşikler aşağı çekilir
+        [Test]
+        public void Yildiz_Esikleri()
+        {
+            Assert.AreEqual(0, OyunHesabi.Yildiz(59, 95));
+            Assert.AreEqual(1, OyunHesabi.Yildiz(60, 95), "Hepsini yakmak (herkes aydınlıkta) bir yıldız");
+            Assert.AreEqual(2, OyunHesabi.Yildiz(70, 95));
+            Assert.AreEqual(3, OyunHesabi.Yildiz(80, 95));
+            Assert.AreEqual(3, OyunHesabi.Yildiz(64, 67), "Yoğun seviyede üç yıldız akıllı sistemin biraz altında");
+            Assert.AreEqual(2, OyunHesabi.Yildiz(62, 67));
+            Assert.AreEqual(1, OyunHesabi.Yildiz(60, 67));
+            for (double akilli = 40; akilli <= 100; akilli += 0.5)
+            {
+                var (bir, iki, uc) = OyunHesabi.YildizEsikleri(akilli);
+                Assert.That(bir < iki && iki < uc && uc <= OyunHesabi.UcYildiz, $"akıllı {akilli}");
+            }
+        }
+
+        // Seviyeler kısa ve yavaş: gerçek süre 25–60 sn, trafik süre içinde başlar, araç seviyeleri ağır çekim
+        [Test]
+        public void Seviyeler_KisaVeYavas()
+        {
+            for (int i = 0; i < OyunHesabi.Seviyeler.Length; i++)
+            {
+                var s = OyunHesabi.Seviyeler[i];
+                Assert.AreEqual(i + 1, s.No);
+                double gercekSn = s.SureSn / s.ZamanCarpani;
+                Assert.That(gercekSn >= 25 && gercekSn <= 60, $"{s.Ad}: {gercekSn:0} sn");
+                foreach (var t in s.Trafik) Assert.Less(t.Zaman, s.SureSn, s.Ad);
+                bool aracVar = System.Array.Exists(s.Trafik, t => t.HizKmh > 7);
+                if (aracVar) Assert.LessOrEqual(s.ZamanCarpani, 1.0, $"{s.Ad} araç seviyesi hızlandırılmamalı");
+                Assert.IsTrue(OyunIlerleme.Acik(s.No), "Bütün seviyeler açık");
+            }
+        }
+
         [Test]
         public void HepsiAcik60_HepsiKapali40_AkilliDahaIyi()
         {

@@ -9,7 +9,7 @@ namespace AkilliAydinlatma
     {
         public static int Yildiz(int no) => PlayerPrefs.GetInt($"OyunSeviyeYildiz{no}", 0);
         public static int Puan(int no) => PlayerPrefs.GetInt($"OyunSeviyePuan{no}", 0);
-        public static bool Acik(int no) => no <= 1 || Yildiz(no - 1) >= 1;
+        public static bool Acik(int no) => true; // 7 Aralık: çocuklar istediği seviyeyi seçebilsin (kilit yok)
 
         public static void Kaydet(int no, int yildiz, int puan)
         {
@@ -259,9 +259,9 @@ namespace AkilliAydinlatma
 
             double kalan = seviye.SureSn - gecen;
             sure.text = $"{Mathf.CeilToInt((float)System.Math.Max(0, kalan / seviye.ZamanCarpani))}"; // gerçek saniye
-            durum.text = $"Karanlıkta kalma: {ArayuzPaneli.SayiYaz(oyuncu.KaranlikSn, "0.0")} sn · " +
-                         $"harcanan: {ArayuzPaneli.SayiYaz(oyuncu.EnerjiWh, "0.00")} Wh · " +
-                         $"tasarruf %{ArayuzPaneli.SayiYaz(oyuncu.TasarrufYuzde, "0")}";
+            // Çocuklara göre sade: anlık durum + tasarruf (ayrıntılı sayılar sonuç kartında)
+            durum.text = (OyunHesabi.KaranliktakiNesne(sim.Nesneler, oyuncuLambalari) > 0 ? "Dikkat: biri karanlıkta!" : "Herkes aydınlıkta") +
+                         $" · Tasarruf %{ArayuzPaneli.SayiYaz(oyuncu.TasarrufYuzde, "0")}";
             if (kalan <= 0) Bitir();
         }
 
@@ -344,10 +344,10 @@ namespace AkilliAydinlatma
             sonrakiDugme.SetEnabled(!sonSeviye && OyunIlerleme.Acik(seviye.No + 1));
             string metin = yildiz switch
             {
-                3 => "Harika! Üç yıldız: beni yakaladınız, hatta geçtiniz.",
-                2 => "İki yıldız! Bana çok yaklaştınız; biraz daha tutumlu olursanız geçersiniz.",
-                1 => "Bir yıldız. Herkes güvende ama enerjiyi daha iyi kullanabilirsiniz.",
-                _ => "Bu sefer olmadı: yoldan geçenler karanlıkta kaldı. Bir daha deneyin.",
+                3 => "Harika! Üç yıldız! Herkes aydınlıkta kaldı, elektrik de boşa gitmedi.",
+                2 => "İki yıldız! Çok iyi. Boştaki lambaları biraz daha erken söndürürseniz üç yıldız sizin.",
+                1 => "Bir yıldız! Herkes güvende. Şimdi kimsenin olmadığı yerdeki lambaları söndürmeyi deneyin.",
+                _ => "Bu sefer biri karanlıkta kaldı. Lambaları biraz daha erken yakmayı deneyin.",
             };
             if (yeniAcildi) metin += " Sonraki seviye açıldı.";
             else if (sonSeviye && yildiz >= 1) metin += " Tüm seviyeleri bitirdiniz!";
