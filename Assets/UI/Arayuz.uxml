@@ -194,7 +194,7 @@
         <ui:VisualElement name="tahmin-giris" class="gece-ozet gizli">
             <ui:VisualElement class="gece-ozet-kutu">
                 <ui:Label text="Tahmin Et!" class="giris-panel-baslik" />
-                <ui:Label class="giris-metin" text="LUMA yolu bir an dondurur ve sorar: Lambalar ne yapar? Neden böyle yanar? Siz tahmin edin, sonra lambalar yanıp doğru cevabı göstersin. 10 soru var; her doğru cevap 10 puan, hızlı cevap verene biraz da bonus. Şıklara tıklayın ya da 1, 2, 3 tuşlarına basın." />
+                <ui:Label class="giris-metin" text="LUMA yolu bir an dondurur ve sorar: Lambalar ne yapar? Neden böyle yanar? Siz tahmin edin, sonra lambalar yanıp doğru cevabı göstersin. 6 soru var; her doğru cevap 10 puan, hızlı cevap verene biraz da bonus. Şıklara tıklayın ya da 1, 2, 3 tuşlarına basın." />
                 <ui:Label name="tahmin-en-iyi" class="tahmin-en-iyi" />
                 <ui:VisualElement class="satir gece-dugmeler">
                     <ui:Button name="tahmin-basla" text="Başla" class="dugme vurgu" />
@@ -239,6 +239,18 @@
                 <ui:VisualElement class="satir gece-dugmeler">
                     <ui:Button name="tahmin-tekrar" text="Tekrar" class="dugme vurgu" />
                     <ui:Button name="tahmin-sonuc-menu" text="‹ Menü" class="dugme menu-dugmesi" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Puan tablosu (PuanTablosu.cs, GirisMenusu.TabloyuAc): iki oyunun en iyi 10 skoru yan yana -->
+        <ui:VisualElement name="puan-tablosu" class="gece-ozet gizli">
+            <ui:VisualElement class="gece-ozet-kutu puan-kutu">
+                <ui:Label text="Puan tablosu" class="giris-panel-baslik" />
+                <ui:VisualElement name="puan-sutunlar" class="puan-sutunlar" />
+                <ui:VisualElement class="satir gece-dugmeler">
+                    <ui:Button name="puan-kapat" text="Kapat" class="dugme vurgu" />
+                    <ui:Button name="puan-temizle" text="Tabloyu temizle" class="dugme" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

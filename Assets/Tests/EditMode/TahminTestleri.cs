@@ -77,7 +77,7 @@ namespace AkilliAydinlatma.Tests
             Assert.AreEqual(15, TahminHesabi.Puan(true, 0));
             Assert.AreEqual(10, TahminHesabi.Puan(true, 60));
             Assert.AreEqual(0, TahminHesabi.Puan(false, 0));
-            Assert.AreEqual(150, TahminHesabi.EnYuksekPuan);
+            Assert.AreEqual(TahminHesabi.SoruSayisi * 15, TahminHesabi.EnYuksekPuan);
         }
     }
 }

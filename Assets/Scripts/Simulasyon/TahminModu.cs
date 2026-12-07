@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace AkilliAydinlatma
 {
     // "Tahmin Et!" bilgi oyunu (sorular ve puan TahminHesabi.cs'te).
-    //  1. Giriş kartı (en iyi puan) → Başla: bankadan karışık 10 soru.
+    //  1. Giriş kartı (en iyi puan) → Başla: bankadan karışık TahminHesabi.SoruSayisi (6) soru.
     //  2. Her soruda sahne kurulur: gece/gündüz, nesneler sorudaki konumlara yerleşir, simülasyon donuktur ve lambalar
     //     cevap verilene kadar karanlıktır (ElKontrolLambalari = hepsi 0). LUMA soruyu okur; şıklar tıklanır ya da 1–4.
     //  3. Cevapta: doğru şık yeşil, yanlışsa seçilen kırmızı; lambalar kurallara göre yanar (alttaki kutularda yüzdeler),
@@ -118,6 +118,7 @@ namespace AkilliAydinlatma
             giris.RemoveFromClassList("gizli");
             panel.AddToClassList("gizli");
             sonucEkrani.AddToClassList("gizli");
+            SesleriOnceIndir(null);
             Soyle("Tahmin Et'e hoş geldiniz. Yolu bir an donduracağım, siz de lambaların ne yapacağını tahmin edeceksiniz.");
         }
 
@@ -128,13 +129,21 @@ namespace AkilliAydinlatma
             puan = dogruSayisi = 0;
             System.Array.Clear(sonuclar, 0, sonuclar.Length);
             // Seçilen soruların sesleri arka planda sırayla indirilir (sunucu sınırını aşmadan; önbellekte olanlar atlanır)
-            var cumleler = new System.Collections.Generic.List<string>();
-            foreach (var q in sorular) { cumleler.Add(q.Metin); cumleler.Add(q.Aciklama); }
-            LumaSes.OnceIndir(cumleler);
+            SesleriOnceIndir(sorular);
             giris.AddToClassList("gizli");
             sonucEkrani.AddToClassList("gizli");
             panel.RemoveFromClassList("gizli");
             SonrakiSoru();
+        }
+
+        // Soru bankasının bütün cümleleri arka planda önbelleğe iner (önce bu oyunda sorulacaklar). Bir kez inen
+        // cümle diskte kalır; sonraki oyunlarda ses isteği gitmez, sınıra takılıp Yelda'ya düşme olmaz.
+        static void SesleriOnceIndir(TahminHesabi.Soru[] once)
+        {
+            var cumleler = new System.Collections.Generic.List<string>();
+            if (once != null) foreach (var q in once) { cumleler.Add(q.Metin); cumleler.Add(q.Aciklama); }
+            foreach (var q in TahminHesabi.Banka) { cumleler.Add(q.Metin); cumleler.Add(q.Aciklama); }
+            LumaSes.OnceIndir(cumleler);
         }
 
         void SonrakiSoru()
@@ -301,20 +310,26 @@ namespace AkilliAydinlatma
             Satir("Doğru cevap", $"{dogruSayisi} / {sorular.Length}");
             Satir("Puan", $"{puan} / {TahminHesabi.EnYuksekPuan}");
             Satir("En iyi puan", rekor ? $"{puan} (yeni rekor!)" : onceki.ToString(), vurgu: rekor);
+            sonucSatirlar.Add(PuanTablosu.KayitSatiri(PuanTablosu.Tahmin, puan, $"{dogruSayisi}/{sorular.Length} doğru", TabloyaGirdi));
 
-            string metin = dogruSayisi switch
-            {
-                10 => "Harika! On sorunun onunu da bildiniz. Artık siz de bir lamba ustasısınız!",
-                >= 8 => $"Çok iyi! {dogruSayisi} doğru. Akıllı lambaları çok iyi anlamışsınız.",
-                >= 5 => $"Güzel! {dogruSayisi} doğru. Bir kez daha oynarsanız hepsini bilirsiniz.",
-                _ => $"{dogruSayisi} doğru. Hiç sorun değil; açıklamaları dinleyip bir daha deneyin, her seferinde daha iyi olacak.",
-            };
+            int toplam = sorular.Length;
+            string metin = dogruSayisi >= toplam ? "Harika! Bütün soruları bildiniz. Artık siz de bir lamba ustasısınız!"
+                : dogruSayisi >= toplam - 1 ? $"Çok iyi! {dogruSayisi} doğru. Akıllı lambaları çok iyi anlamışsınız."
+                : dogruSayisi * 2 >= toplam ? $"Güzel! {dogruSayisi} doğru. Bir kez daha oynarsanız hepsini bilirsiniz."
+                : $"{dogruSayisi} doğru. Hiç sorun değil; açıklamaları dinleyip bir daha deneyin, her seferinde daha iyi olacak.";
             if (rekor && onceki > 0) metin += " Yeni rekor!";
             karar.text = metin;
             sorular = null;
             sonucEkrani.RemoveFromClassList("gizli");
             LumaSes.Sustur();
             Soyle(metin);
+        }
+
+        void TabloyaGirdi(int sira)
+        {
+            if (sira <= 0) return;
+            LumaSes.Sustur();
+            Soyle($"Tebrikler! Puan tablosunda {sira}. sıradasınız.");
         }
 
         void Satir(string ad, string deger, bool vurgu = false)
@@ -342,7 +357,6 @@ namespace AkilliAydinlatma
             sorular = null;
             gecisteMi = false;
             gecis?.AddToClassList("gizli");
-            LumaSes.OnceIndir(null); // arka plandaki indirmeyi durdur
             LumaSes.Sustur();
             giris.AddToClassList("gizli");
             panel.AddToClassList("gizli");

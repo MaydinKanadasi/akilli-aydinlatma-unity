@@ -409,3 +409,23 @@
 .tahmin-nokta.simdiki { background-color: #f5c542; border-color: #ffe08a; }
 .tahmin-nokta.dogru { background-color: #4ade80; border-color: #4ade80; }
 .tahmin-nokta.yanlis { background-color: #f87171; border-color: #f87171; }
+/* Puan tablosu: sonuç kartındaki ad satırı ve menüdeki tablo */
+.puan-kayit { margin: 12px 0 4px 0; padding: 10px 12px; border-radius: 10px; background-color: #1d2740; }
+.kok .puan-kayit-bilgi { font-size: 15px; color: #f5c542; white-space: normal; margin-bottom: 6px; }
+.ad-alani { flex-grow: 1; margin: 0 8px 0 0; height: 38px; }
+.ad-alani > .unity-text-field__input, .ad-alani .unity-base-text-field__input {
+    background-color: #0f1524; border-color: #3a4766; border-radius: 8px; color: #ffffff; font-size: 17px; padding-left: 10px;
+}
+.puan-kutu { width: 900px; }
+.puan-sutunlar { flex-direction: row; justify-content: space-between; margin: 12px 0 6px 0; }
+.puan-sutun { width: 49%; }
+.kok .puan-sutun-baslik { font-size: 19px; -unity-font-style: bold; color: #f5c542; margin-bottom: 6px; }
+.kok .puan-bos { font-size: 15px; color: #8b94ab; margin-top: 6px; }
+.puan-satir { flex-direction: row; align-items: center; padding: 5px 8px; border-bottom-width: 1px; border-color: #1d2740; }
+.puan-satir.birinci { background-color: rgba(245, 197, 66, 0.15); border-radius: 8px; }
+.kok .puan-sira { width: 34px; font-size: 16px; -unity-font-style: bold; color: #8b94ab; }
+.puan-orta { flex-grow: 1; flex-shrink: 1; }
+.kok .puan-ad { font-size: 16px; -unity-font-style: bold; }
+.kok .puan-bilgi { font-size: 12px; color: #8b94ab; }
+.kok .puan-deger { font-size: 18px; -unity-font-style: bold; color: #4ade80; }
+.dugme.uyari { background-color: #7f1d1d; border-color: #f87171; color: #ffffff; }

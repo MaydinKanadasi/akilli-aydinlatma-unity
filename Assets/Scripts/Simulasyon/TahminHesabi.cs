@@ -10,7 +10,7 @@ namespace AkilliAydinlatma
     //  - Puan: doğru cevap 10 + hız bonusu (0–5; LUMA soruyu okuduktan sonra ilk saniyelerde cevap verene tam bonus).
     public static class TahminHesabi
     {
-        public const int SoruSayisi = 10;
+        public const int SoruSayisi = 6; // 7 Aralık: 10'dan 6'ya (oyun kısa, ses isteği az)
         public const int DogruPuani = 10;
         public const int EnFazlaBonus = 5;
         public const double BonusSuresiSn = 15; // bu süreden sonra bonus 0
@@ -51,7 +51,7 @@ namespace AkilliAydinlatma
 
         static readonly Nesne[] Bos = Array.Empty<Nesne>();
 
-        // ---- Soru bankası (16 soru; her oyunda karışık sırayla 10'u) ----
+        // ---- Soru bankası (16 soru; her oyunda karışık sırayla SoruSayisi kadarı) ----
         public static readonly Soru[] Banka =
         {
             S("gunduz", false, new[] { Araba(50, 2) },

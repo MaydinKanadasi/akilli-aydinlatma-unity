@@ -15,7 +15,8 @@ namespace AkilliAydinlatma
     //     tekrarlanan cümleler kredi harcamadan çalınır.
     //  2. Yoksa canlı sitedeki /api/tts'e gider (ElevenLabs, ses "Alice", 16 bit PCM 22050 Hz); anahtar sunucuda,
     //     Unity'de yok. Gelen ses önbelleğe yazılır ve AudioSource ile çalınır.
-    //  3. Sunucu hata verirse (kredi bitti, internet yok…) macOS'un Türkçe sesine (say -v Yelda) döner.
+    //  3. İstek sınırında (429) bekleyip yeniden dener, Yelda'ya geçmez; internet yoksa ya da başka bir sunucu hatasında
+    //     macOS'un Türkçe sesine (say -v Yelda) döner.
     // Ücretsiz plan: ayda 10.000 kredi; ticari olmayan kullanım ve atıf (Hakkında ekranında "Ses: ElevenLabs").
     public static class LumaSes
     {
@@ -114,11 +115,44 @@ namespace AkilliAydinlatma
             surec = null;
         }
 
+        // ---- İstek sınırı ----
+        // Sunucu (/api/tts) IP başına dakikada 8 ses isteğine izin verir; aşılırsa 429 döner. Son bir dakikadaki
+        // istekler burada sayılır: arka plandaki önceden indirme en fazla OnIndirmeSiniri kadarını kullanır,
+        // kalan pay canlı konuşmaya kalır.
+        public const int OnIndirmeSiniri = 4;
+        const float YenidenDenemeSn = 8f;   // 429 gelirse canlı istek bu kadar bekleyip yeniden dener
+        const int EnFazlaDeneme = 2;
+        static readonly System.Collections.Generic.Queue<float> istekZamanlari = new System.Collections.Generic.Queue<float>();
+
+        static void IstekKaydet() => istekZamanlari.Enqueue(Time.realtimeSinceStartup);
+
+        public static int SonDakikadakiIstek
+        {
+            get
+            {
+                float simdi = Time.realtimeSinceStartup;
+                while (istekZamanlari.Count > 0 && simdi - istekZamanlari.Peek() > 60f) istekZamanlari.Dequeue();
+                return istekZamanlari.Count;
+            }
+        }
+
+        static bool SesGeldi(UnityWebRequest istek) =>
+            istek.result == UnityWebRequest.Result.Success && istek.GetResponseHeader("x-sample-rate") == OrnekHizi.ToString();
+
+        static void OnbellegeYaz(string dosya, byte[] pcm)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(dosya));
+                File.WriteAllBytes(dosya, pcm);
+            }
+            catch (IOException e) { Debug.LogWarning($"[LumaSes] Önbelleğe yazılamadı: {e.Message}"); }
+        }
+
         // ---- Önceden indirme ----
-        // Verilen cümlelerden önbellekte olmayanları arka planda sırayla indirir (çalmaz). Sunucu IP başına dakikada
-        // 8 ses isteğine izin verdiği için istekler OnIndirmeAraligi sn arayla gider; o an canlı bir istek varsa
-        // beklenir. Yeni çağrı eskisinin yerini alır. Oyunlar sabit cümlelerini böylece oyuncu gelmeden hazırlar.
-        public const float OnIndirmeAraligi = 9f;
+        // Verilen cümlelerden önbellekte olmayanları arka planda sırayla indirir (çalmaz). Canlı istek sürerken ya da
+        // son bir dakikada OnIndirmeSiniri kadar istek gitmişken beklenir. Yeni çağrı eskisinin yerini alır.
+        // Bir kez inen cümle diskte kalır; sonraki oyunlarda hiç istek gitmez.
         static int onIndirmeNo;
 
         public static void OnceIndir(System.Collections.Generic.IEnumerable<string> cumleler)
@@ -137,20 +171,14 @@ namespace AkilliAydinlatma
             {
                 string dosya = OnbellekDosyasi(metin);
                 if (File.Exists(dosya)) continue;
-                yield return new WaitForSecondsRealtime(OnIndirmeAraligi);
-                while (istekte) yield return new WaitForSecondsRealtime(1f);
-                if (no != onIndirmeNo || File.Exists(dosya)) { if (no != onIndirmeNo) yield break; continue; }
+                yield return new WaitForSecondsRealtime(2f);
+                while (istekte || SonDakikadakiIstek >= OnIndirmeSiniri) yield return new WaitForSecondsRealtime(1f);
+                if (no != onIndirmeNo) yield break;
+                if (File.Exists(dosya)) continue;
+                IstekKaydet();
                 using var istek = SesIstegi(metin);
                 yield return istek.SendWebRequest();
-                if (istek.result == UnityWebRequest.Result.Success && istek.GetResponseHeader("x-sample-rate") == OrnekHizi.ToString())
-                {
-                    try
-                    {
-                        Directory.CreateDirectory(Path.GetDirectoryName(dosya));
-                        File.WriteAllBytes(dosya, istek.downloadHandler.data);
-                    }
-                    catch (IOException) { /* önbelleğe yazılamadı: konuşurken yeniden istenir */ }
-                }
+                if (SesGeldi(istek)) OnbellegeYaz(dosya, istek.downloadHandler.data);
                 else if (istek.responseCode == 429) yield return new WaitForSecondsRealtime(30f); // sınır doldu: biraz bekle
             }
         }
@@ -169,32 +197,47 @@ namespace AkilliAydinlatma
         }
 
         // ---- ElevenLabs (/api/tts) ----
+        // Gelen ses, bu arada susturulmuş olsa bile önbelleğe yazılır (istek boşa gitmesin). 429'da (istek sınırı)
+        // Yelda'ya geçilmez: biraz beklenip yeniden denenir, yine olmazsa o cümle sessiz kalır (yazı balonda).
+        // Yelda yalnızca bağlantı yokken ya da sunucu başka bir hata verince kullanılır.
 
         static IEnumerator Iste(string metin, string dosya, int no)
         {
-            using var istek = SesIstegi(metin);
-            yield return istek.SendWebRequest();
-            if (no != istekNo) yield break; // bu arada susturuldu ya da başka cümleye geçildi
-            istekte = false;
-
-            if (istek.result == UnityWebRequest.Result.Success && istek.GetResponseHeader("x-sample-rate") == OrnekHizi.ToString())
+            for (int deneme = 0; ; deneme++)
             {
-                byte[] pcm = istek.downloadHandler.data;
-                try
+                IstekKaydet();
+                using var istek = SesIstegi(metin);
+                yield return istek.SendWebRequest();
+                bool geldi = SesGeldi(istek);
+                byte[] pcm = geldi ? istek.downloadHandler.data : null;
+                if (geldi) OnbellegeYaz(dosya, pcm);
+                if (no != istekNo) yield break; // bu arada susturuldu ya da başka cümleye geçildi
+                if (geldi)
                 {
-                    Directory.CreateDirectory(Path.GetDirectoryName(dosya));
-                    File.WriteAllBytes(dosya, pcm);
+                    istekte = false;
+                    Cal(pcm);
+                    yield break;
                 }
-                catch (IOException e) { Debug.LogWarning($"[LumaSes] Önbelleğe yazılamadı: {e.Message}"); }
-                Cal(pcm);
+                if (istek.responseCode == 429)
+                {
+                    if (deneme < EnFazlaDeneme)
+                    {
+                        yield return new WaitForSecondsRealtime(YenidenDenemeSn);
+                        if (no != istekNo) yield break;
+                        continue;
+                    }
+                    istekte = false;
+                    Debug.LogWarning("[LumaSes] Ses isteği sınırı doldu (HTTP 429); bu cümle sessiz kaldı.");
+                    yield break;
+                }
+                istekte = false;
+                string hata = istek.result == UnityWebRequest.Result.ConnectionError
+                    ? "bağlantı yok"
+                    : $"HTTP {istek.responseCode}: {istek.downloadHandler?.text}";
+                Debug.LogWarning($"[LumaSes] ElevenLabs sesi alınamadı ({hata}); yedek ses ({YedekSes}) kullanılıyor.");
+                YedekKonus(metin);
                 yield break;
             }
-
-            string hata = istek.result == UnityWebRequest.Result.ConnectionError
-                ? "bağlantı yok"
-                : $"HTTP {istek.responseCode}: {istek.downloadHandler?.text}";
-            Debug.LogWarning($"[LumaSes] ElevenLabs sesi alınamadı ({hata}); yedek ses ({YedekSes}) kullanılıyor.");
-            YedekKonus(metin);
         }
 
         // 16 bit, tek kanal, little-endian PCM → AudioClip

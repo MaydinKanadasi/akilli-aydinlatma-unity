@@ -333,6 +333,12 @@ namespace AkilliAydinlatma
             Satir("Harcanan enerji", $"{S(oyuncu.EnerjiWh, "0.00")} Wh", $"{S(akilli.EnerjiWh, "0.00")} Wh");
             Satir("Tasarruf", $"%{S(oyuncu.TasarrufYuzde, "0")}", $"%{S(akilli.TasarrufYuzde, "0")}");
             Satir("PUAN", S(oyuncu.Puan, "0"), S(akilli.Puan, "0"), vurgu: true);
+            sonucTablo.Add(PuanTablosu.KayitSatiri(PuanTablosu.Lamba, puan, $"{seviye.No}. {seviye.Ad} · {yildiz} yıldız", sira =>
+            {
+                if (sira <= 0) return;
+                LumaSes.Sustur();
+                Soyle($"Tebrikler! Puan tablosunda {sira}. sıradasınız.");
+            }));
 
             bool sonSeviye = seviye.No >= OyunHesabi.Seviyeler.Length;
             sonrakiDugme.SetEnabled(!sonSeviye && OyunIlerleme.Acik(seviye.No + 1));

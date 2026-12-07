@@ -65,6 +65,8 @@ namespace AkilliAydinlatma
             kok.Q<Button>("giris-hakkinda").clicked += () => SagPanel(hakkindaPaneli);
             kok.Q<Button>("giris-tur").clicked += KameraTurunuBaslat;
             kok.Q<Button>("giris-oyunlar").clicked += () => { OyunKartlariniKur(); SagPanel(oyunPaneli); };
+            kok.Q<Button>("puan-kapat").clicked += TabloyuKapat;
+            kok.Q<Button>("puan-temizle").clicked += TabloyuTemizle;
             kok.Q<Button>("giris-cikis").clicked += Cikis;
             foreach (var ad in new[] { "menu", "menu-kucuk" })
             {
@@ -131,9 +133,50 @@ namespace AkilliAydinlatma
                 oyunKartlari.Add(Kart("Tahmin Et!",
                     "LUMA yolu bir an dondurur ve sorar: Lambalar şimdi ne yapar? Siz tahmin edin, lambalar doğru " +
                     "cevabı göstersin.",
-                    enIyi > 0 ? $"10 soru · en iyi puanınız: {enIyi}" : "10 soru",
+                    enIyi > 0 ? $"{TahminHesabi.SoruSayisi} soru · en iyi puanınız: {enIyi}" : $"{TahminHesabi.SoruSayisi} soru",
                     () => OyunuBaslat(GetComponent<TahminModu>().Ac)));
             }
+            int kayit = PuanTablosu.Oku(PuanTablosu.Tahmin).Count + PuanTablosu.Oku(PuanTablosu.Lamba).Count;
+            oyunKartlari.Add(Kart("Puan tablosu",
+                "İki oyunun en iyi 10 skoru. Bakalım en çok puanı kim toplamış?",
+                kayit > 0 ? $"{kayit} kayıt" : "Henüz kayıt yok", TabloyuAc));
+        }
+
+        // Puan tablosu: iki oyunun sütunu yan yana (Arayuz.uxml'deki "puan-tablosu" kaplaması)
+        void TabloyuAc()
+        {
+            var kaplama = kok.Q("puan-tablosu");
+            var sutunlar = kok.Q("puan-sutunlar");
+            if (kaplama == null || sutunlar == null) return;
+            sutunlar.Clear();
+            sutunlar.Add(PuanTablosu.TabloSutunu(PuanTablosu.Tahmin));
+            sutunlar.Add(PuanTablosu.TabloSutunu(PuanTablosu.Lamba));
+            var temizle = kok.Q<Button>("puan-temizle");
+            temizle.text = "Tabloyu temizle";
+            temizle.RemoveFromClassList("uyari");
+            kaplama.BringToFront(); // UXML'de menüden önce geliyor; menünün üstünde çizilsin
+            kaplama.RemoveFromClassList("gizli");
+        }
+
+        void TabloyuKapat()
+        {
+            kok.Q("puan-tablosu")?.AddToClassList("gizli");
+            OyunKartlariniKur();
+        }
+
+        // İlk tıklama onay ister, ikincisi iki tabloyu da siler
+        void TabloyuTemizle()
+        {
+            var temizle = kok.Q<Button>("puan-temizle");
+            if (!temizle.ClassListContains("uyari"))
+            {
+                temizle.text = "Emin misiniz? Bir daha tıklayın";
+                temizle.AddToClassList("uyari");
+                return;
+            }
+            PuanTablosu.Temizle(PuanTablosu.Tahmin);
+            PuanTablosu.Temizle(PuanTablosu.Lamba);
+            TabloyuAc();
         }
 
         static Button Kart(string baslik, string aciklama, string bilgi, System.Action tiklaninca)
