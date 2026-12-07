@@ -35,7 +35,7 @@ namespace AkilliAydinlatma
         TahminHesabi.Soru[] sorular;
         int sira, puan, dogruSayisi;
         bool cevaplandi, okumaBitti, gecisteMi;
-        float soruZamani, okumaBitisi, gecisBitis;
+        float soruZamani, gecisBitis;
         const float GecisSn = 1.4f; // sorular arası "Soru 6 / 10" yazısı
 
         public static int EnIyiPuan => PlayerPrefs.GetInt(EnIyiAnahtari, 0);
@@ -223,16 +223,11 @@ namespace AkilliAydinlatma
                 return;
             }
 
-            // Hız bonusu LUMA soruyu okuduktan sonra saymaya başlar (ses kapalıysa hemen)
+            // LUMA okumayı bitirince (ses kapalıysa hemen) cevap beklenir
             if (!cevaplandi && !okumaBitti && Time.time - soruZamani > 1f && !LumaSes.Mesgul)
             {
                 okumaBitti = true;
-                okumaBitisi = Time.time;
-            }
-            if (!cevaplandi && okumaBitti)
-            {
-                int bonus = TahminHesabi.Puan(true, Time.time - okumaBitisi) - TahminHesabi.DogruPuani;
-                durum.text = $"Cevabınız? Hız bonusu: +{bonus}";
+                durum.text = "Cevabınız? İstediğiniz kadar düşünebilirsiniz.";
             }
 
             var k = Keyboard.current;
@@ -256,10 +251,10 @@ namespace AkilliAydinlatma
             cevaplandi = true;
 
             bool dogru = secim == s.Dogru;
-            double sure = okumaBitti ? Time.time - okumaBitisi : 0;
-            int kazanilan = TahminHesabi.Puan(dogru, sure);
-            puan += kazanilan;
             if (dogru) dogruSayisi++;
+            int onceki = puan;
+            puan = TahminHesabi.Puan(dogruSayisi, sorular.Length);
+            int kazanilan = puan - onceki;
             sonuclar[sira] = dogru ? 1 : -1;
             NoktalariGuncelle();
 

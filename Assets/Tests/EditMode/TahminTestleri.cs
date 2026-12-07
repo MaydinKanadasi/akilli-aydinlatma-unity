@@ -74,10 +74,13 @@ namespace AkilliAydinlatma.Tests
             Assert.AreEqual(a.Length, a.Distinct().Count(), "Aynı soru iki kez");
             CollectionAssert.AreEqual(a, TahminHesabi.SorulariSec(42), "Aynı tohum aynı sıra");
 
-            Assert.AreEqual(15, TahminHesabi.Puan(true, 0));
-            Assert.AreEqual(10, TahminHesabi.Puan(true, 60));
-            Assert.AreEqual(0, TahminHesabi.Puan(false, 0));
-            Assert.AreEqual(TahminHesabi.SoruSayisi * 15, TahminHesabi.EnYuksekPuan);
+            int n = TahminHesabi.SoruSayisi;
+            Assert.AreEqual(100, TahminHesabi.Puan(n, n), "Hepsini bilen 100 alır");
+            Assert.AreEqual(0, TahminHesabi.Puan(0, n));
+            Assert.AreEqual(50, TahminHesabi.Puan(3, 6));
+            Assert.AreEqual(83, TahminHesabi.Puan(5, 6));
+            Assert.AreEqual(67, TahminHesabi.Puan(4, 6));
+            for (int d = 1; d <= n; d++) Assert.Greater(TahminHesabi.Puan(d, n), TahminHesabi.Puan(d - 1, n), "Her doğru puanı artırır");
         }
     }
 }

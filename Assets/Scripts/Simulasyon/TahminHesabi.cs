@@ -7,13 +7,11 @@ namespace AkilliAydinlatma
     //  - Çocuklara uygun (7 Aralık): hesap ve sayı yok; "ne olur, neden?" türünde kısa yorum soruları, 2–3 şık.
     //  - Her soru bir sahne kurar (gece/gündüz, yoldaki yaya/araba); cevaptan sonra lambalar kurallara göre yanar,
     //    yani sahne cevabı gösterir. Sahneye dayalı soruların doğru şıkkı testlerde kontrol mantığıyla doğrulanır.
-    //  - Puan: doğru cevap 10 + hız bonusu (0–5; LUMA soruyu okuduktan sonra ilk saniyelerde cevap verene tam bonus).
+    //  - Puan 100 üzerinden ve yalnızca doğru sayısına bağlı (7 Aralık: hız bonusu kaldırıldı; hepsini bilen 100 alır).
     public static class TahminHesabi
     {
         public const int SoruSayisi = 6; // 7 Aralık: 10'dan 6'ya (oyun kısa, ses isteği az)
-        public const int DogruPuani = 10;
-        public const int EnFazlaBonus = 5;
-        public const double BonusSuresiSn = 15; // bu süreden sonra bonus 0
+        public const int EnYuksekPuan = 100;
 
         public readonly struct Nesne
         {
@@ -129,14 +127,8 @@ namespace AkilliAydinlatma
             return Banka.OrderBy(_ => r.Next()).Take(SoruSayisi).ToArray();
         }
 
-        // cevapSn: LUMA soruyu okuduktan sonra geçen süre (okurken cevap verilirse 0)
-        public static int Puan(bool dogru, double cevapSn)
-        {
-            if (!dogru) return 0;
-            double oran = Math.Max(0, 1 - Math.Max(0, cevapSn) / BonusSuresiSn);
-            return DogruPuani + (int)Math.Round(EnFazlaBonus * oran);
-        }
-
-        public static int EnYuksekPuan => SoruSayisi * (DogruPuani + EnFazlaBonus);
+        // 100 üzerinden: 6 soruda 6 doğru 100, 5 doğru 83, 4 doğru 67, 3 doğru 50…
+        public static int Puan(int dogru, int toplam) =>
+            toplam <= 0 ? 0 : (int)Math.Round(EnYuksekPuan * (double)Math.Clamp(dogru, 0, toplam) / toplam);
     }
 }
