@@ -150,7 +150,7 @@
         <ui:VisualElement name="oyun-giris" class="gece-ozet gizli">
             <ui:VisualElement class="gece-ozet-kutu">
                 <ui:Label text="Lamba Ustası" class="giris-panel-baslik" />
-                <ui:Label class="giris-metin" text="Sokak lambalarını siz yönetin! Düğmelere tıklayın ya da 1–5 tuşlarına basın: lamba yanar ya da söner. Yayanın yanındaki lambayı, arabanın da yanındaki ve önündeki lambayı yakın. Kimsenin olmadığı yerdeki lambaları söndürün, elektrik boşa gitmesin. Herkes aydınlıkta kalırsa bir yıldız, elektrik de tasarruf ederseniz iki ve üç yıldız. İstediğiniz seviyeden başlayabilirsiniz." />
+                <ui:Label class="giris-metin" text="Sokak lambalarını siz yönetin! Düğmelere tıklayın ya da 1–5 tuşlarına basın: lamba yanar ya da söner. Yayanın yanındaki lambayı, arabanın da yanındaki ve önündeki lambayı yakın; kimsenin olmadığı yerde söndürün. Üç görev var, her birinin kendi kuralı var. Herkes aydınlıkta kalırsa bir yıldız, elektrik de tasarruf ederseniz iki ve üç yıldız." />
                 <ui:VisualElement name="oyun-seviyeler" class="oyun-seviyeler" />
                 <ui:VisualElement class="satir gece-dugmeler">
                     <ui:Button name="oyun-giris-menu" text="‹ Menü" class="dugme menu-dugmesi" />
@@ -166,6 +166,14 @@
                     <ui:Label name="oyun-durum" class="oyun-durum" />
                 </ui:VisualElement>
                 <ui:Button name="oyun-cik" text="‹ Menü" class="dugme kucuk menu-dugmesi" />
+            </ui:VisualElement>
+            <!-- "Pil bitmeden": üst ortada büyük pil göstergesi -->
+            <ui:VisualElement name="oyun-pil" class="oyun-pil gizli" picking-mode="Ignore">
+                <ui:Label text="PİL" class="oyun-pil-baslik" />
+                <ui:VisualElement class="oyun-pil-kutu">
+                    <ui:VisualElement name="oyun-pil-dolgu" class="oyun-pil-dolgu" />
+                </ui:VisualElement>
+                <ui:Label name="oyun-pil-yazi" text="%100" class="oyun-pil-yazi" />
             </ui:VisualElement>
             <ui:VisualElement class="oyun-alt-kutu">
                 <ui:Button name="oyun-lamba-1" text="1" class="dugme oyun-lamba" />

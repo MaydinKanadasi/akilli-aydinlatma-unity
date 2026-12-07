@@ -35,6 +35,15 @@ namespace AkilliAydinlatma
             // Simülasyon hız çarpanı (SimulasyonYoneticisi.DisCarpan). Yayalar gerçek yürüme hızında çok yavaş: yaya seviyesi
             // 3,5x oynar (5x kullanıcıya çok hızlı geldi). Süre ve trafik zamanları simülasyon saniyesidir (3,5x'te 105 sn ≈ 30 sn).
             public double ZamanCarpani = 1;
+            // "LUMA ile ortak": ilk LumaLambaSayisi lambayı LUMA (akıllı sistem) yönetir, kalanını oyuncu
+            public int LumaLambaSayisi;
+            // "Pil bitmeden": oyuncunun lambaları bu kadar enerjiyle (Wh) beslenir; pil biterse görev başarısız.
+            // 0 = pil yok. Değer, gerekli lambaları yakan oyuncunun ~1,3 katı, hepsini yakmanın ~0,7 katı (testte).
+            public double PilWh;
+            // "Eve dönüş": aynı anda yalnızca bir lamba yanabilir (yeni lamba yakılınca öncekiler söner)
+            public bool TekLamba;
+            // Seviye kartında adın altında görünen tek satırlık görev
+            public string Ozet = "";
 
             public Seviye(int no, string ad, string tanitim, double sureSn, params (double, double)[] trafik)
             {
@@ -42,18 +51,18 @@ namespace AkilliAydinlatma
             }
         }
 
+        // 7 Aralık: üç özgün görev (her biri farklı bir kural öğretir)
+        //  1. Eve dönüş: aynı anda tek lamba; ışığı yürüyen yayayla birlikte taşı (en az lambayla güvenlik)
+        //  2. LUMA ile ortak: ilk iki lambayı LUMA (akıllı sistem) yönetir, oyuncu onu örnek alır
+        //  3. Pil bitmeden: sınırlı enerji; boşa yanan lamba pili bitirir (tasarruf)
         public static readonly Seviye[] Seviyeler =
         {
-            new Seviye(1, "İlk yaya", "Birinci seviye. Kaldırımdan yayalar geçecek; zaman hızlandırılmış akıyor. Yalnızca yayanın yanındaki lambayı yakmanız yeterli.",
-                105, (1, 6), (35, 5.5), (70, 6)) { ZamanCarpani = 3.5 },
-            new Seviye(2, "Tek araba", "İkinci seviye. İki araba geçecek. Arabanın yanındaki lambayı ve önündeki lambayı yakın, sürücü yolu görsün.",
-                26, (1, 50), (12, 50)) { ZamanCarpani = 0.6 },
-            new Seviye(3, "Hızlı araba", "Üçüncü seviye. Arabalar hızlı ama zamanı biraz yavaşlattım. Lambaları araba gelmeden önce yakın.",
-                23, (1, 90), (8, 100), (15, 90)) { ZamanCarpani = 0.5 },
-            new Seviye(4, "Kalabalık yol", "Dördüncü seviye. Yolda aynı anda birkaç araba olacak. Hepsinin önünü aydınlatın.",
-                40, (1, 40), (5, 50), (10, 45), (16, 60), (22, 40), (27, 50)) { ZamanCarpani = 0.8 },
-            new Seviye(5, "Karışık gece", "Son seviye. Yayalar ve arabalar karışık geliyor. Kimseyi karanlıkta bırakmayın!",
-                42, (1, 40), (3, 5), (9, 70), (15, 45), (21, 5.5), (26, 80), (32, 40)) { ZamanCarpani = 0.8 },
+            new Seviye(1, "Eve dönüş", "Birinci görev: Eve dönüş. Çağla okuldan eve yürüyor. Aynı anda yalnızca bir lamba yakabilirsiniz; Çağla yürüdükçe ışığı onunla birlikte taşıyın!",
+                105, (1, 6)) { ZamanCarpani = 3.5, TekLamba = true, Ozet = "Tek lamba yakabilirsiniz: ışığı Çağla'yla birlikte taşıyın." },
+            new Seviye(2, "LUMA ile ortak", "İkinci görev: birlikte oynuyoruz! İlk iki lambayı ben yöneteceğim, son üç lamba sizde. Benim nasıl yaktığıma bakın, siz de aynısını yapın.",
+                38, (1, 50), (10, 60), (19, 45), (27, 55)) { ZamanCarpani = 0.75, LumaLambaSayisi = 2, Ozet = "İlk iki lambayı LUMA yönetir; siz son üçünü." },
+            new Seviye(3, "Pil bitmeden", "Son görev. Lambalar bir pilden çalışıyor. Boşa yanan lamba pili çabuk bitirir; pil bitmeden herkesi karşıya geçirin!",
+                36, (1, 50), (8, 5), (15, 60), (24, 45)) { ZamanCarpani = 0.8, PilWh = 3.6, Ozet = "Pil sınırlı: boşa yanan lamba pili bitirir." },
         };
 
         // Yıldız (7 Aralık, çocuklara göre): sabit eşikler 60 / 70 / 80 puan. 60 = hepsini yakmak kadar (herkes

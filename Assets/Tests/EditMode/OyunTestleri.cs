@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -89,6 +90,75 @@ namespace AkilliAydinlatma.Tests
                 if (aracVar) Assert.LessOrEqual(s.ZamanCarpani, 1.0, $"{s.Ad} araç seviyesi hızlandırılmamalı");
                 Assert.IsTrue(OyunIlerleme.Acik(s.No), "Bütün seviyeler açık");
             }
+        }
+
+        // Bir seviyenin trafiğini simülasyon saniyesiyle oynatır; strateji o anki nesnelere göre lambaları verir.
+        // Oyuncunun harcadığı enerjiyi (Wh) döndürür.
+        static double SeviyeEnerjisi(OyunHesabi.Seviye s, System.Func<IReadOnlyList<TrackedObject>, int[]> strateji)
+        {
+            var sim = new GameObject("TestSim").AddComponent<SimulasyonYoneticisi>();
+            try
+            {
+                var oyuncu = new OyunHesabi.Sonuc();
+                int sira = 0;
+                const double dt = 0.05;
+                for (double t = 0; t < s.SureSn; t += dt)
+                {
+                    while (sira < s.Trafik.Length && s.Trafik[sira].Zaman <= t && sim.Spawn(s.Trafik[sira].HizKmh)) sira++;
+                    var n = sim.Nesneler;
+                    var lambalar = strateji(n);
+                    oyuncu.Ekle(dt, OyunHesabi.YoldakiNesne(n), OyunHesabi.KaranliktakiNesne(n, lambalar), OyunHesabi.Guc(lambalar), sim.State.NormalPowerW);
+                    sim.Advance(dt);
+                }
+                return oyuncu.EnerjiWh;
+            }
+            finally { Object.DestroyImmediate(sim.gameObject); }
+        }
+
+        // Kimseyi karanlıkta bırakmadan yalnızca gereken lambaları yakan (aç/kapa) oyuncu
+        static int[] GerekenLambalar(IReadOnlyList<TrackedObject> nesneler)
+        {
+            var l = new int[KontrolMantigi.LampCount];
+            foreach (var o in nesneler)
+            {
+                if (!OyunHesabi.Yolda(o.Position)) continue;
+                int i = OyunHesabi.IlgiliLamba(o.Position);
+                l[i] = 100;
+                if (o.Type == ObjectType.Car && i + 1 < l.Length) l[i + 1] = 100;
+            }
+            return l;
+        }
+
+        // "Pil bitmeden": dikkatli oyuncu pili yetiştirir, hepsini yakan bitirir
+        [Test]
+        public void Pil_DikkatliyeYeter_HepsiniYakanaYetmez()
+        {
+            var s = System.Array.Find(OyunHesabi.Seviyeler, x => x.PilWh > 0);
+            Assert.IsNotNull(s, "Pil seviyesi var");
+            double dikkatli = SeviyeEnerjisi(s, GerekenLambalar);
+            double hepsi = SeviyeEnerjisi(s, _ => new[] { 100, 100, 100, 100, 100 });
+            Debug.Log($"[OyunTestleri] Pil {s.PilWh} Wh; dikkatli oyuncu {dikkatli:0.00} Wh, hepsi açık {hepsi:0.00} Wh");
+            Assert.Less(dikkatli * 1.15, s.PilWh, "Dikkatli oyuncuya biraz pay kalmalı");
+            Assert.Greater(hepsi, s.PilWh * 1.2, "Hepsini yakan pili bitirmeli");
+        }
+
+        [Test]
+        public void UcOzgunGorev()
+        {
+            Assert.AreEqual(3, OyunHesabi.Seviyeler.Length);
+            var tek = System.Array.Find(OyunHesabi.Seviyeler, x => x.TekLamba);
+            Assert.IsNotNull(tek, "Eve dönüş (tek lamba) görevi var");
+            // Tek lambayla da kimse karanlıkta kalmamalı: görevde yalnızca yaya var (araç iki lamba ister)
+            foreach (var t in tek.Trafik) Assert.LessOrEqual(t.HizKmh, 7, "Tek lamba görevinde araç olmamalı");
+            foreach (var s in OyunHesabi.Seviyeler) Assert.IsFalse(string.IsNullOrWhiteSpace(s.Ozet), s.Ad);
+        }
+
+        [Test]
+        public void LumaOrtakSeviyesi()
+        {
+            var s = System.Array.Find(OyunHesabi.Seviyeler, x => x.LumaLambaSayisi > 0);
+            Assert.IsNotNull(s);
+            Assert.That(s.LumaLambaSayisi > 0 && s.LumaLambaSayisi < KontrolMantigi.LampCount, "Oyuncuya da lamba kalmalı");
         }
 
         [Test]

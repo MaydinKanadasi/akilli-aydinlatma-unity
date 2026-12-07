@@ -429,3 +429,16 @@
 .kok .puan-bilgi { font-size: 12px; color: #8b94ab; }
 .kok .puan-deger { font-size: 18px; -unity-font-style: bold; color: #4ade80; }
 .dugme.uyari { background-color: #7f1d1d; border-color: #f87171; color: #ffffff; }
+/* Lamba Ustası: "Pil bitmeden" pil çubuğu ve "LUMA ile ortak" seviyesinde LUMA'nın düğmeleri */
+.oyun-pil {
+    position: absolute; top: 14px; left: 50%; translate: -50% 0; flex-direction: row; align-items: center;
+    background-color: rgba(11, 16, 32, 0.9); border-width: 2px; border-color: #f5c542; border-radius: 14px; padding: 10px 18px;
+}
+.kok .oyun-pil-baslik { font-size: 20px; -unity-font-style: bold; color: #f5c542; margin-right: 12px; }
+.oyun-pil-kutu { width: 320px; height: 30px; border-radius: 8px; border-width: 2px; border-color: #8b94ab; background-color: #0f1524; overflow: hidden; margin-right: 12px; }
+.oyun-pil-dolgu { height: 100%; width: 100%; background-color: #4ade80; }
+.kok .oyun-pil-yazi { font-size: 26px; -unity-font-style: bold; min-width: 76px; }
+.seviye-metin { flex-grow: 1; flex-shrink: 1; }
+.kok .seviye-ozet { font-size: 14px; color: #c9cfdd; white-space: normal; }
+.oyun-lamba.luma { border-color: #7aa2ff; border-width: 2px; font-size: 14px; }
+.oyun-lamba.luma.acik { background-color: rgba(245, 197, 66, 0.75); }

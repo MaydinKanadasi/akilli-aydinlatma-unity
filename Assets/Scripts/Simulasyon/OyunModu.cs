@@ -7,14 +7,15 @@ namespace AkilliAydinlatma
     // Seviyelerin en iyi yıldız ve puanı (PlayerPrefs). 1. seviye hep açık; diğerleri öncekinden ≥1 yıldızla açılır.
     public static class OyunIlerleme
     {
-        public static int Yildiz(int no) => PlayerPrefs.GetInt($"OyunSeviyeYildiz{no}", 0);
-        public static int Puan(int no) => PlayerPrefs.GetInt($"OyunSeviyePuan{no}", 0);
+        // 7 Aralık: seviyeler üç yeni göreve indi; eski yıldızlar yeni görevlere geçmesin diye anahtarlar "V3"
+        public static int Yildiz(int no) => PlayerPrefs.GetInt($"OyunV3SeviyeYildiz{no}", 0);
+        public static int Puan(int no) => PlayerPrefs.GetInt($"OyunV3SeviyePuan{no}", 0);
         public static bool Acik(int no) => true; // 7 Aralık: çocuklar istediği seviyeyi seçebilsin (kilit yok)
 
         public static void Kaydet(int no, int yildiz, int puan)
         {
-            if (yildiz > Yildiz(no)) PlayerPrefs.SetInt($"OyunSeviyeYildiz{no}", yildiz);
-            if (puan > Puan(no)) PlayerPrefs.SetInt($"OyunSeviyePuan{no}", puan);
+            if (yildiz > Yildiz(no)) PlayerPrefs.SetInt($"OyunV3SeviyeYildiz{no}", yildiz);
+            if (puan > Puan(no)) PlayerPrefs.SetInt($"OyunV3SeviyePuan{no}", puan);
             PlayerPrefs.Save();
         }
     }
@@ -39,6 +40,9 @@ namespace AkilliAydinlatma
         VisualElement kok, giris, panel, sonucEkrani, sonucTablo, seviyeKap, yildizKap;
         Label sure, durum, karar, ust, sonucBaslik;
         Button sonrakiDugme;
+        VisualElement pilKutu, pilDolgu;
+        Label pilYazi;
+        bool pilBitti, pilUyarildi;
         readonly Button[] lambaDugmeleri = new Button[KontrolMantigi.LampCount];
 
         readonly int[] oyuncuLambalari = new int[KontrolMantigi.LampCount];
@@ -84,6 +88,9 @@ namespace AkilliAydinlatma
             seviyeKap = kok.Q("oyun-seviyeler");
             yildizKap = kok.Q("oyun-yildizlar");
             sonrakiDugme = kok.Q<Button>("oyun-sonraki");
+            pilKutu = kok.Q("oyun-pil");
+            pilDolgu = kok.Q("oyun-pil-dolgu");
+            pilYazi = kok.Q<Label>("oyun-pil-yazi");
             for (int i = 0; i < lambaDugmeleri.Length; i++)
             {
                 int no = i;
@@ -135,14 +142,20 @@ namespace AkilliAydinlatma
                 kart.AddToClassList("dugme");
                 kart.AddToClassList("seviye-karti");
                 kart.SetEnabled(acik);
+                var metin = new VisualElement();
+                metin.AddToClassList("seviye-metin");
                 var ad = new Label($"{s.No}. {s.Ad}" + (acik ? "" : "  (kilitli)"));
                 ad.AddToClassList("seviye-ad");
+                var ozet = new Label(s.Ozet);
+                ozet.AddToClassList("seviye-ozet");
+                metin.Add(ad);
+                metin.Add(ozet);
                 var puan = new Label(OyunIlerleme.Puan(s.No) > 0 ? $"en iyi {OyunIlerleme.Puan(s.No)}" : "");
                 puan.AddToClassList("seviye-puan");
                 var yildizlar = new VisualElement();
                 yildizlar.AddToClassList("yildizlar");
                 YildizCiz(yildizlar, OyunIlerleme.Yildiz(s.No));
-                kart.Add(ad);
+                kart.Add(metin);
                 kart.Add(puan);
                 kart.Add(yildizlar);
                 seviyeKap.Add(kart);
@@ -169,6 +182,9 @@ namespace AkilliAydinlatma
             akilli = new OyunHesabi.Sonuc();
             siradaki = 0;
             karanlikSuresi = 0;
+            pilBitti = pilUyarildi = false;
+            pilKutu?.EnableInClassList("gizli", s.PilWh <= 0);
+            PilCiz(1);
             System.Array.Clear(bosYanmaSuresi, 0, bosYanmaSuresi.Length);
             sonKocZamani = Time.time + 6f; // tanıtım bitmeden koçluk başlamasın
             sim.YoluTemizle();
@@ -193,15 +209,23 @@ namespace AkilliAydinlatma
 
         void Degistir(int no)
         {
-            if (!Oynuyor) return;
-            oyuncuLambalari[no] = oyuncuLambalari[no] == 0 ? 100 : 0;
+            if (!Oynuyor || (seviye != null && no < seviye.LumaLambaSayisi)) return; // LUMA'nın lambası
+            bool yak = oyuncuLambalari[no] == 0;
+            if (yak && seviye != null && seviye.TekLamba) System.Array.Clear(oyuncuLambalari, 0, oyuncuLambalari.Length); // eskisi söner
+            oyuncuLambalari[no] = yak ? 100 : 0;
             DugmeleriGuncelle();
         }
 
         void DugmeleriGuncelle()
         {
+            int luma = seviye != null ? seviye.LumaLambaSayisi : 0;
             for (int i = 0; i < lambaDugmeleri.Length; i++)
-                lambaDugmeleri[i]?.EnableInClassList("acik", oyuncuLambalari[i] > 0);
+            {
+                if (lambaDugmeleri[i] == null) continue;
+                lambaDugmeleri[i].EnableInClassList("acik", oyuncuLambalari[i] > 0);
+                lambaDugmeleri[i].EnableInClassList("luma", i < luma);
+                lambaDugmeleri[i].text = i < luma ? $"%{oyuncuLambalari[i]}" : $"{i + 1}"; // LUMA'nın kıstığı yüzde görünür
+            }
         }
 
         void Update()
@@ -244,6 +268,13 @@ namespace AkilliAydinlatma
                    && sim.Spawn(seviye.Trafik[siradaki].HizKmh))
                 siradaki++;
 
+            if (seviye.LumaLambaSayisi > 0)
+            {
+                var akilliLambalar = sim.State.Lamps;
+                for (int i = 0; i < seviye.LumaLambaSayisi; i++) oyuncuLambalari[i] = akilliLambalar[i];
+                DugmeleriGuncelle();
+            }
+
             double dt = sim.SimTimeSec - sonSim;
             sonSim = sim.SimTimeSec;
             if (dt > 0)
@@ -262,6 +293,20 @@ namespace AkilliAydinlatma
             // Çocuklara göre sade: anlık durum + tasarruf (ayrıntılı sayılar sonuç kartında)
             durum.text = (OyunHesabi.KaranliktakiNesne(sim.Nesneler, oyuncuLambalari) > 0 ? "Dikkat: biri karanlıkta!" : "Herkes aydınlıkta") +
                          $" · Tasarruf %{ArayuzPaneli.SayiYaz(oyuncu.TasarrufYuzde, "0")}";
+            if (seviye.LumaLambaSayisi > 0) durum.text += $" · 1–{seviye.LumaLambaSayisi}: LUMA, {seviye.LumaLambaSayisi + 1}–5: siz";
+            if (seviye.TekLamba) durum.text += " · Tek lamba";
+            if (seviye.PilWh > 0)
+            {
+                double oran = 1 - oyuncu.EnerjiWh / seviye.PilWh;
+                PilCiz(oran);
+                if (!pilUyarildi && oran <= 0.3)
+                {
+                    pilUyarildi = true;
+                    LumaSes.Sustur();
+                    Koc("Pil azalıyor! Kimsenin olmadığı yerdeki lambaları söndürün.");
+                }
+                if (oran <= 0) { pilBitti = true; Bitir(); return; }
+            }
             if (kalan <= 0) Bitir();
         }
 
@@ -274,7 +319,8 @@ namespace AkilliAydinlatma
                 bool yakindaBiriVar = false;
                 foreach (var o in nesneler)
                     if (OyunHesabi.Yolda(o.Position) && System.Math.Abs(o.Position - (i + 1)) < 1.6) yakindaBiriVar = true;
-                bosYanmaSuresi[i] = oyuncuLambalari[i] > 0 && !yakindaBiriVar ? bosYanmaSuresi[i] + dt : 0;
+                bool lumanin = i < seviye.LumaLambaSayisi;
+                bosYanmaSuresi[i] = oyuncuLambalari[i] > 0 && !yakindaBiriVar && !lumanin ? bosYanmaSuresi[i] + dt : 0;
             }
             if (Time.time < sonKocZamani || LumaSes.Mesgul) return;
 
@@ -300,6 +346,16 @@ namespace AkilliAydinlatma
                 }
         }
 
+        // Pil çubuğu: oran 1 dolu, 0 boş; azaldıkça yeşil → amber → kırmızı
+        void PilCiz(double oran)
+        {
+            if (pilDolgu == null) return;
+            float o = Mathf.Clamp01((float)oran);
+            pilDolgu.style.width = Length.Percent(o * 100f);
+            pilDolgu.style.backgroundColor = o > 0.5f ? new Color(0.29f, 0.87f, 0.5f) : o > 0.3f ? new Color(0.96f, 0.77f, 0.26f) : new Color(0.97f, 0.44f, 0.44f);
+            if (pilYazi != null) pilYazi.text = $"%{Mathf.CeilToInt(o * 100f)}";
+        }
+
         void Koc(string metin)
         {
             sonKocZamani = Time.time + KocAraligi;
@@ -318,7 +374,7 @@ namespace AkilliAydinlatma
             asama = Asama.Yok;
             sim.DisCarpan = 1;
             panel.AddToClassList("gizli");
-            int yildiz = OyunHesabi.Yildiz(oyuncu.Puan, akilli.Puan);
+            int yildiz = pilBitti ? 0 : OyunHesabi.Yildiz(oyuncu.Puan, akilli.Puan);
             int puan = (int)System.Math.Round(oyuncu.Puan);
             bool yeniAcildi = seviye.No < OyunHesabi.Seviyeler.Length && !OyunIlerleme.Acik(seviye.No + 1);
             OyunIlerleme.Kaydet(seviye.No, yildiz, puan);
@@ -349,6 +405,7 @@ namespace AkilliAydinlatma
                 1 => "Bir yıldız! Herkes güvende. Şimdi kimsenin olmadığı yerdeki lambaları söndürmeyi deneyin.",
                 _ => "Bu sefer biri karanlıkta kaldı. Lambaları biraz daha erken yakmayı deneyin.",
             };
+            if (pilBitti) metin = "Pil bitti! Boşa yanan lambalar pili çabuk tüketti. Bu sefer kimsenin olmadığı yerdeki lambaları söndürün.";
             if (yeniAcildi) metin += " Sonraki seviye açıldı.";
             else if (sonSeviye && yildiz >= 1) metin += " Tüm seviyeleri bitirdiniz!";
             karar.text = metin;
