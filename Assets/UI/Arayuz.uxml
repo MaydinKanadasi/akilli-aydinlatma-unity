@@ -298,5 +298,17 @@
                 <ui:Label class="giris-metin" text="Adını ışık birimi lümenden alan yapay zekâ asistanı. Doğal dille komut alır (gece yap, araç gönder) ve enerji tasarrufunu açıklar; cevaplarını sesli verir. Ses: ElevenLabs (elevenlabs.io), yedek ses macOS Yelda." />
             </ui:ScrollView>
         </ui:VisualElement>
+
+        <!-- Çıkış (GirisMenusu): her ekranda sol altta küçük düğme ve Esc; önce onay sorar. En sonda: her şeyin üstünde -->
+        <ui:Button name="cikis-dugmesi" text="Çıkış" class="dugme kucuk cikis-dugmesi" />
+        <ui:VisualElement name="cikis-onay" class="gece-ozet gizli">
+            <ui:VisualElement class="gece-ozet-kutu cikis-kutu">
+                <ui:Label text="Uygulamadan çıkılsın mı?" class="giris-panel-baslik" />
+                <ui:VisualElement class="satir gece-dugmeler">
+                    <ui:Button name="cikis-evet" text="Çık" class="dugme vurgu" />
+                    <ui:Button name="cikis-hayir" text="Vazgeç" class="dugme" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

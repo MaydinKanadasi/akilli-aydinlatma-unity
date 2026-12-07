@@ -442,3 +442,8 @@
 .kok .seviye-ozet { font-size: 14px; color: #c9cfdd; white-space: normal; }
 .oyun-lamba.luma { border-color: #7aa2ff; border-width: 2px; font-size: 14px; }
 .oyun-lamba.luma.acik { background-color: rgba(245, 197, 66, 0.75); }
+/* Çıkış: sol alt köşede küçük düğme (kamera turunda gizli) ve onay kutusu */
+.cikis-dugmesi { position: absolute; left: 14px; bottom: 14px; opacity: 0.75; }
+.cikis-dugmesi:hover { opacity: 1; }
+.tur-modu .cikis-dugmesi { display: none; }
+.cikis-kutu { width: 520px; align-items: center; }

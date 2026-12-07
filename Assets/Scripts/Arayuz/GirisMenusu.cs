@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AkilliAydinlatma
@@ -68,6 +69,12 @@ namespace AkilliAydinlatma
             kok.Q<Button>("puan-kapat").clicked += TabloyuKapat;
             kok.Q<Button>("puan-temizle").clicked += TabloyuTemizle;
             kok.Q<Button>("giris-cikis").clicked += Cikis;
+            // Her ekranda çıkış: sol alttaki düğme ve Esc önce onay sorar (sunumda yanlışlıkla kapanmasın)
+            cikisOnay = kok.Q("cikis-onay");
+            var cikisDugmesi = kok.Q<Button>("cikis-dugmesi");
+            if (cikisDugmesi != null) cikisDugmesi.clicked += () => CikisOnayi(true);
+            kok.Q<Button>("cikis-evet").clicked += Cikis;
+            kok.Q<Button>("cikis-hayir").clicked += () => CikisOnayi(false);
             foreach (var ad in new[] { "menu", "menu-kucuk" })
             {
                 var menuDugmesi = kok.Q<Button>(ad);
@@ -299,6 +306,22 @@ namespace AkilliAydinlatma
             turMenuden = true;
             tur.Baslat();
             if (!tur.Oynuyor) { turMenuden = false; Ac(); } // klip boşsa menüde kal
+        }
+
+        VisualElement cikisOnay;
+
+        void CikisOnayi(bool goster)
+        {
+            if (cikisOnay == null) return;
+            cikisOnay.EnableInClassList("gizli", !goster);
+            if (goster) cikisOnay.BringToFront();
+        }
+
+        void Update()
+        {
+            var k = Keyboard.current;
+            if (k != null && k.escapeKey.wasPressedThisFrame && cikisOnay != null)
+                CikisOnayi(cikisOnay.ClassListContains("gizli")); // Esc: aç / kapat
         }
 
         void Cikis()
