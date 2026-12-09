@@ -43,6 +43,7 @@ namespace AkilliAydinlatma
             var kok = GetComponent<UIDocument>().rootVisualElement;
             sohbet = kok?.Q("sohbet");
             balon = kok?.Q("luma-balon");
+            ozetKartlari = kok?.Query(className: "gece-ozet").ToList(); // sonuç/özet kartları (açıkken balon gizlenir)
             if (sohbet == null || balon == null)
             {
                 Debug.LogError("[SohbetPaneli] Arayuz.uxml'de \"sohbet\" ya da \"luma-balon\" bölümü yok.");
@@ -239,8 +240,20 @@ namespace AkilliAydinlatma
         }
 
         // Balon her kare LUMA'nın başının üstüne (dünya → ekran → panel koordinatı); LUMA uçunca da izler
+        // Bir sonuç/özet kartı açıkken balon kartın üstüne binmesin: gizlenir (LUMA yine sesli konuşur, rakamlar kartta)
+        System.Collections.Generic.List<VisualElement> ozetKartlari;
+
+        bool KartAcik()
+        {
+            if (ozetKartlari == null) return false;
+            foreach (var k in ozetKartlari)
+                if (!k.ClassListContains("gizli") && k.resolvedStyle.display != DisplayStyle.None) return true;
+            return false;
+        }
+
         void LateUpdate()
         {
+            if (balon != null) balon.style.visibility = KartAcik() ? Visibility.Hidden : Visibility.Visible;
             if (balon == null || balon.ClassListContains("gizli") || luma == null || balon.panel == null) return;
             var kamera = Camera.main;
             if (kamera == null) return;

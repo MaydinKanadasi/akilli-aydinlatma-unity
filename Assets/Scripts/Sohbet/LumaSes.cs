@@ -15,8 +15,8 @@ namespace AkilliAydinlatma
     //     tekrarlanan cümleler kredi harcamadan çalınır.
     //  2. Yoksa canlı sitedeki /api/tts'e gider (ElevenLabs, ses "Alice", 16 bit PCM 22050 Hz); anahtar sunucuda,
     //     Unity'de yok. Gelen ses önbelleğe yazılır ve AudioSource ile çalınır.
-    //  3. İstek sınırında (429) bekleyip yeniden dener, Yelda'ya geçmez; internet yoksa ya da başka bir sunucu hatasında
-    //     macOS'un Türkçe sesine (say -v Yelda) döner.
+    //  3. Hata olursa (istek sınırı, bağlantı, sunucu) bekleyip yeniden dener; olmazsa sessiz kalır. Başka bir sese
+    //     (Yelda) hiç geçilmez (9 Aralık).
     // Ücretsiz plan: ayda 10.000 kredi; ticari olmayan kullanım ve atıf (Hakkında ekranında "Ses: ElevenLabs").
     public static class LumaSes
     {
@@ -197,9 +197,10 @@ namespace AkilliAydinlatma
         }
 
         // ---- ElevenLabs (/api/tts) ----
-        // Gelen ses, bu arada susturulmuş olsa bile önbelleğe yazılır (istek boşa gitmesin). 429'da (istek sınırı)
-        // Yelda'ya geçilmez: biraz beklenip yeniden denenir, yine olmazsa o cümle sessiz kalır (yazı balonda).
-        // Yelda yalnızca bağlantı yokken ya da sunucu başka bir hata verince kullanılır.
+        // Gelen ses, bu arada susturulmuş olsa bile önbelleğe yazılır (istek boşa gitmesin).
+        // 9 Aralık: Yelda yedeği kaldırıldı — ses hiçbir durumda başka bir sese dönmez. Hata olursa (istek sınırı 429,
+        // bağlantı kopması, zaman aşımı, sunucu hatası) biraz beklenip yeniden denenir; yine olmazsa o cümle sessiz
+        // kalır, yazı balonda görünür.
 
         static IEnumerator Iste(string metin, string dosya, int no)
         {
@@ -218,24 +219,18 @@ namespace AkilliAydinlatma
                     Cal(pcm);
                     yield break;
                 }
-                if (istek.responseCode == 429)
+                string hata = istek.result == UnityWebRequest.Result.ConnectionError
+                    ? $"bağlantı: {istek.error}"
+                    : $"HTTP {istek.responseCode}: {istek.downloadHandler?.text}";
+                if (deneme < EnFazlaDeneme)
                 {
-                    if (deneme < EnFazlaDeneme)
-                    {
-                        yield return new WaitForSecondsRealtime(YenidenDenemeSn);
-                        if (no != istekNo) yield break;
-                        continue;
-                    }
-                    istekte = false;
-                    Debug.LogWarning("[LumaSes] Ses isteği sınırı doldu (HTTP 429); bu cümle sessiz kaldı.");
-                    yield break;
+                    Debug.LogWarning($"[LumaSes] Ses alınamadı ({hata}); yeniden deneniyor.");
+                    yield return new WaitForSecondsRealtime(istek.responseCode == 429 ? YenidenDenemeSn : 2f);
+                    if (no != istekNo) yield break;
+                    continue;
                 }
                 istekte = false;
-                string hata = istek.result == UnityWebRequest.Result.ConnectionError
-                    ? "bağlantı yok"
-                    : $"HTTP {istek.responseCode}: {istek.downloadHandler?.text}";
-                Debug.LogWarning($"[LumaSes] ElevenLabs sesi alınamadı ({hata}); yedek ses ({YedekSes}) kullanılıyor.");
-                YedekKonus(metin);
+                Debug.LogWarning($"[LumaSes] Ses alınamadı ({hata}); bu cümle sessiz kaldı (yazı balonda).");
                 yield break;
             }
         }
