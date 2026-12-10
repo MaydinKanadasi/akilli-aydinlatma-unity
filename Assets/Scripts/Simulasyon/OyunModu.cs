@@ -18,6 +18,16 @@ namespace AkilliAydinlatma
             if (puan > Puan(no)) PlayerPrefs.SetInt($"OyunV3SeviyePuan{no}", puan);
             PlayerPrefs.Save();
         }
+
+        public static void Temizle()
+        {
+            foreach (var s in OyunHesabi.Seviyeler)
+            {
+                PlayerPrefs.DeleteKey($"OyunV3SeviyeYildiz{s.No}");
+                PlayerPrefs.DeleteKey($"OyunV3SeviyePuan{s.No}");
+            }
+            PlayerPrefs.Save();
+        }
     }
 
     // "Lamba Ustası" (eski adıyla "Sen mi akıllı sistem mi?"; kurallar, seviyeler ve puan OyunHesabi.cs'te).
@@ -33,6 +43,33 @@ namespace AkilliAydinlatma
         const float KocAraligi = 4f;        // sn: LUMA'nın iki koçluk cümlesi arası
         const double KaranlikEsigi = 0.7;   // sn (simülasyon): bu kadar karanlıkta kalan için uyarı
         const double IsrafEsigi = 3.0;      // sn: yakınında kimse olmayan lamba bu kadar yanarsa uyarı
+
+        const string Karsilama = "Lamba Ustası'na hoş geldiniz. Bir seviye seçin; bakalım lambaları benden iyi yönetebilecek misiniz?";
+        const string PilAzaliyor = "Pil azalıyor! Kimsenin olmadığı yerdeki lambaları kısın.";
+        const string PilBittiMetni = "Pil bitti! Boşa yanan lambalar pili çabuk tüketti. Bu sefer kimsenin olmadığı yerdeki lambaları kısın.";
+
+        static string YildizMetni(int yildiz) => yildiz switch
+        {
+            3 => "Harika! Üç yıldız! Herkes aydınlıkta kaldı, elektrik de boşa gitmedi.",
+            2 => "İki yıldız! Çok iyi. Boştaki lambaları biraz daha erken kısarsanız üç yıldız sizin.",
+            1 => "Bir yıldız! Herkes güvende. Şimdi kimsenin olmadığı yerdeki lambaları kısmayı deneyin.",
+            _ => "Bu sefer biri karanlıkta kaldı. Lambaları biraz daha erken yakmayı deneyin.",
+        };
+
+        public static System.Collections.Generic.IEnumerable<string> SabitCumleler()
+        {
+            yield return Karsilama;
+            foreach (var s in OyunHesabi.Seviyeler) yield return s.Tanitim;
+            yield return PilAzaliyor;
+            for (int k = 1; k <= KontrolMantigi.LampCount; k++)
+            {
+                yield return $"{k}. lambayı tam yakın, orada biri var!";
+                yield return $"{k}. lamba boşa tam yanıyor, kısabilirsiniz.";
+                if (k >= 2) yield return $"Araç geliyor, {k}. lambayı da yakın; sürücü önünü görmeli.";
+            }
+            for (int y = 0; y <= 3; y++) yield return YildizMetni(y);
+            yield return PilBittiMetni;
+        }
 
         SimulasyonYoneticisi sim;
         SohbetPaneli sohbet;
@@ -63,6 +100,7 @@ namespace AkilliAydinlatma
         enum Asama { Yok, Tanitim, GeriSayim, Oyun }
         Asama asama;
         float asamaZamani;
+        int sonGeriSayim;
         const float GeriSayimSn = 3f;
         const float TanitimAgZamanAsimiSn = 3.5f; // ses isteği ağda takılırsa seviye kilitlenmesin
 
@@ -131,7 +169,7 @@ namespace AkilliAydinlatma
             giris.RemoveFromClassList("gizli");
             panel.AddToClassList("gizli");
             sonucEkrani.AddToClassList("gizli");
-            Soyle("Lamba Ustası'na hoş geldiniz. Bir seviye seçin; bakalım lambaları benden iyi yönetebilecek misiniz?");
+            Soyle(Karsilama);
         }
 
         void SeviyeKartlariniKur()
@@ -196,6 +234,7 @@ namespace AkilliAydinlatma
             sim.SetPaused(true); // LUMA anlatırken trafik yok, süre işlemez
             asama = Asama.Tanitim;
             asamaZamani = Time.time;
+            sonGeriSayim = -1;
             Oynuyor = false;
             sure.text = "";
             durum.text = "LUMA anlatıyor… (Boşluk: geç)";
@@ -213,6 +252,7 @@ namespace AkilliAydinlatma
             bool yak = oyuncuLambalari[no] < 100;
             if (yak && seviye != null && seviye.TekLamba) Kis(); // eskisi kısılır
             oyuncuLambalari[no] = yak ? 100 : OyunHesabi.KisikYuzde;
+            if (yak) OyunEfektleri.LambaAc(); else OyunEfektleri.LambaKis();
             DugmeleriGuncelle();
         }
 
@@ -265,10 +305,17 @@ namespace AkilliAydinlatma
                 float kalanSayim = GeriSayimSn - (Time.time - asamaZamani);
                 if (kalanSayim > 0f)
                 {
-                    sure.text = Mathf.CeilToInt(kalanSayim).ToString();
+                    int saniye = Mathf.CeilToInt(kalanSayim);
+                    if (saniye != sonGeriSayim)
+                    {
+                        sonGeriSayim = saniye;
+                        OyunEfektleri.GeriSayim(basla: false);
+                    }
+                    sure.text = saniye.ToString();
                     durum.text = "Hazır olun…";
                     return;
                 }
+                OyunEfektleri.GeriSayim(basla: true);
                 asama = Asama.Oyun;
                 sim.SetPaused(false);
                 baslangic = sonSim = sim.SimTimeSec;
@@ -332,7 +379,7 @@ namespace AkilliAydinlatma
                 {
                     pilUyarildi = true;
                     LumaSes.Sustur();
-                    Koc("Pil azalıyor! Kimsenin olmadığı yerdeki lambaları kısın.");
+                    Koc(PilAzaliyor);
                 }
                 if (oran <= 0) { pilBitti = true; Bitir(); return; }
             }
@@ -443,17 +490,11 @@ namespace AkilliAydinlatma
 
             bool sonSeviye = seviye.No >= OyunHesabi.Seviyeler.Length;
             sonrakiDugme.SetEnabled(!sonSeviye);
-            string metin = yildiz switch
-            {
-                3 => "Harika! Üç yıldız! Herkes aydınlıkta kaldı, elektrik de boşa gitmedi.",
-                2 => "İki yıldız! Çok iyi. Boştaki lambaları biraz daha erken kısarsanız üç yıldız sizin.",
-                1 => "Bir yıldız! Herkes güvende. Şimdi kimsenin olmadığı yerdeki lambaları kısmayı deneyin.",
-                _ => "Bu sefer biri karanlıkta kaldı. Lambaları biraz daha erken yakmayı deneyin.",
-            };
-            if (pilBitti) metin = "Pil bitti! Boşa yanan lambalar pili çabuk tüketti. Bu sefer kimsenin olmadığı yerdeki lambaları kısın.";
-            if (sonSeviye && yildiz >= 1) metin += " Tüm seviyeleri bitirdiniz!";
+            string metin = pilBitti ? PilBittiMetni : YildizMetni(yildiz);
+            if (!pilBitti && sonSeviye && yildiz >= 1) metin += " Tüm seviyeleri bitirdiniz!";
             karar.text = metin;
             sonucEkrani.RemoveFromClassList("gizli");
+            OyunEfektleri.Zafer(!pilBitti && yildiz >= 1);
             LumaSes.Sustur();
             Soyle(metin);
         }

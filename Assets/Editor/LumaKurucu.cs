@@ -45,6 +45,13 @@ public static class LumaKurucu
         Debug.Log($"[LumaKurucu] Prefab oluşturuldu: {PrefabYolu}. Sahnede görmek için Sahneyi Kur'u çalıştırın.");
     }
 
+    // Terminalden: Unity -batchmode -quit -projectPath . -executeMethod LumaKurucu.KomutSatirindanYenidenOlustur
+    public static void KomutSatirindanYenidenOlustur()
+    {
+        Olustur();
+        Debug.Log($"[LumaKurucu] Batchmode: prefab güncellendi (animasyon korundu): {PrefabYolu}");
+    }
+
     static GameObject Olustur()
     {
         var govdeMat = SahneKurucu.Malzeme("LumaGovde", new Color(0.07f, 0.11f, 0.3f), metalik: 0.5f, puruzsuzluk: 0.6f);
@@ -57,6 +64,14 @@ public static class LumaKurucu
         Sekil(PrimitiveType.Capsule, "Govde_Sekil", govde, Vector3.zero, new Vector3(0.5f, 0.35f, 0.4f), govdeMat);
         // Gövdenin altındaki parlayan halka: ışığın çıktığı yer
         Sekil(PrimitiveType.Sphere, "IsikCikisi_Sekil", govde, new Vector3(0f, -0.33f, 0f), new Vector3(0.2f, 0.05f, 0.2f), amberMat);
+
+        // Göğüs PWM göstergesi: 5 lambanın anlık parlaklığını gösteren 5 LED çubuğu (LUMA kameraya dönükken soldan sağa 1..5)
+        Sekil(PrimitiveType.Cube, "GogusEkran_Sekil", govde, new Vector3(0f, 0.01f, 0.185f), new Vector3(0.3f, 0.14f, 0.05f), ekranMat);
+        for (int i = 0; i < AkilliAydinlatma.KontrolMantigi.LampCount; i++)
+        {
+            float x = (2 - i) * 0.052f; // +X kameranın soludur (LUMA Y=180° dönük)
+            Sekil(PrimitiveType.Cube, $"PwmLed_{i + 1}_Sekil", govde, new Vector3(x, 0.01f, 0.215f), new Vector3(0.032f, 0.095f, 0.018f), amberMat);
+        }
 
         // Fener başlığı biçiminde kafa ve yüz ekranı (yüzü +Z)
         var bas = Eklem("Bas", govde, new Vector3(0f, 0.5f, 0f));

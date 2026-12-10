@@ -234,5 +234,20 @@ namespace AkilliAydinlatma.Tests
             var (kopya, akilli2) = Oyna(s => s.Lamps);
             Assert.AreEqual(akilli2.Puan, kopya.Puan, 1e-9);
         }
+
+        [Test]
+        public void OyunEfektleri_NotalarUret_GecerliVeKirpmasiz()
+        {
+            float[] veri = OyunEfektleri.NotalarUret(0.22f, (523.25f, 0.08f), (783.99f, 0.12f));
+            Assert.Greater(veri.Length, 1000);
+            float maks = 0f;
+            foreach (float v in veri)
+            {
+                Assert.That(v >= -1f && v <= 1f, "Ses örneği [-1, 1] aralığında olmalı");
+                maks = Mathf.Max(maks, Mathf.Abs(v));
+            }
+            Assert.Greater(maks, 0.05f, "Efekt sessiz olmamalı");
+            Assert.Less(Mathf.Abs(veri[0]), 1e-4f, "Başlangıçta çıtlama olmamalı");
+        }
     }
 }

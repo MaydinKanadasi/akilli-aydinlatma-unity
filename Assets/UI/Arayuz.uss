@@ -307,16 +307,17 @@
 /* Üst şerit (6 Aralık): tek satır + Kontroller çekmecesi */
 .serit { align-self: stretch; padding: 8px 14px; }
 .serit-satir { flex-direction: row; align-items: center; }
-.serit-lambalar { margin: 0 14px 0 10px; }
+.serit-lambalar { margin: 0 14px 0 10px; flex-shrink: 0; }
 .serit-lambalar .lamba { width: 54px; margin-right: 4px; }
 .serit-lambalar .lamba-cubuk { width: 18px; height: 24px; margin: 1px 0; }
 .kok .serit-lambalar .lamba-ad { font-size: 11px; }
 .serit-lambalar .lamba-yuzde { font-size: 13px; }
 .kok .serit-lambalar .lamba-duty { font-size: 10px; }
-.serit-bilgi { width: 300px; margin-right: 14px; }
+.serit-bilgi { flex-grow: 1; flex-shrink: 1; min-width: 240px; max-width: 440px; margin-right: 16px; overflow: hidden; }
 .kok .serit-nesne { font-size: 15px; -unity-font-style: bold; white-space: normal; }
-.serit-enerji { flex-direction: row; }
-.serit-deger { margin-right: 16px; }
+.kok .serit-bilgi .ikincil { white-space: normal; }
+.serit-enerji { flex-direction: row; flex-shrink: 0; }
+.serit-deger { margin-right: 16px; min-width: 62px; }
 .serit-sayi { font-size: 20px; -unity-font-style: bold; }
 .kontroller-dugmesi { border-color: #f5c542; }
 .kontroller-dugmesi.acik { background-color: #f5c542; color: #1a1a1a; }

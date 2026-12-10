@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace AkilliAydinlatma
 {
     // Açılış ekranı (Arayuz.uxml'deki "giris"). Uygulama bununla açılır; üst paneldeki "Menü" düğmesiyle dönülür.
-    //  - Arkada: tur kamerası sahnenin önünde yavaşça süzülür, yolda "Akşam trafiği" döner (lambalar hareketli).
+    //  - Arkada: tur kamerası sahnenin önünde yavaşça süzülür, yolda "Okul çıkışı" trafiği döner (lambalar hareketli).
     //  - LUMA ilk açılışta sesli karşılar (LumaSes; ses kapalıysa yalnızca yazı).
     //  - Serbest mod: yol ve enerji sıfırlanır, simülasyon arayüzü gelir.
     //  - Senaryolar: kartlardan biri seçilince o senaryo başlar.
@@ -30,7 +30,8 @@ namespace AkilliAydinlatma
         SimulasyonYoneticisi sim;
         SenaryoKontrol senaryo;
         VisualElement kok, giris, senaryoPaneli, hakkindaPaneli, oyunPaneli, oyunKartlari;
-        Label lumaYazisi;
+        Label lumaYazisi, sesOnbellekDurum;
+        Button sesOnbellekDugme;
         float acilisZamani;
         VisualElement donusPaneli; // menüye dönülünce açık gelecek sağ panel (senaryodan dönülünce kartlar)
         bool turMenuden; // tur menüden başlatıldıysa bitince menüye dön (üst paneldeki düğmeyle başladıysa simülasyonda kal)
@@ -60,6 +61,9 @@ namespace AkilliAydinlatma
             oyunPaneli = kok.Q("giris-oyun-paneli");
             oyunKartlari = kok.Q("giris-oyun-kartlari");
             lumaYazisi = kok.Q<Label>("giris-luma");
+            sesOnbellekDurum = kok.Q<Label>("ses-onbellek-durum");
+            sesOnbellekDugme = kok.Q<Button>("ses-onbellek-indir");
+            if (sesOnbellekDugme != null) sesOnbellekDugme.clicked += SesOnbellegiIsitVeyaDurdur;
 
             kok.Q<Button>("giris-serbest").clicked += SerbestMod;
             kok.Q<Button>("giris-senaryolar").clicked += () => SagPanel(senaryoPaneli);
@@ -131,7 +135,9 @@ namespace AkilliAydinlatma
                 oyunKartlari.Add(Kart("Lamba Ustası",
                     "Sokak lambalarını siz yönetin! Yayalar ve arabalar karanlıkta kalmasın ama elektrik de boşa " +
                     "gitmesin. Her seviyede LUMA ile yarışırsınız.",
-                    $"{OyunHesabi.Seviyeler.Length} seviye · toplanan yıldız: {yildiz} / {OyunHesabi.Seviyeler.Length * 3}",
+                    yildiz > 0
+                        ? $"{OyunHesabi.Seviyeler.Length} seviye · toplanan yıldız: {yildiz} / {OyunHesabi.Seviyeler.Length * 3}"
+                        : $"{OyunHesabi.Seviyeler.Length} seviye",
                     () => OyunuBaslat(GetComponent<OyunModu>().Ac)));
             }
             if (GetComponent<TahminModu>() != null)
@@ -159,7 +165,7 @@ namespace AkilliAydinlatma
             sutunlar.Add(PuanTablosu.TabloSutunu(PuanTablosu.Tahmin));
             sutunlar.Add(PuanTablosu.TabloSutunu(PuanTablosu.Lamba));
             var temizle = kok.Q<Button>("puan-temizle");
-            temizle.text = "Tabloyu temizle";
+            temizle.text = "Tüm kayıtları temizle";
             temizle.RemoveFromClassList("uyari");
             kaplama.BringToFront(); // UXML'de menüden önce geliyor; menünün üstünde çizilsin
             kaplama.RemoveFromClassList("gizli");
@@ -183,6 +189,10 @@ namespace AkilliAydinlatma
             }
             PuanTablosu.Temizle(PuanTablosu.Tahmin);
             PuanTablosu.Temizle(PuanTablosu.Lamba);
+            PuanTablosu.SonAdiTemizle();
+            OyunIlerleme.Temizle();
+            TahminModu.EnIyiSifirla();
+            OyunKartlariniKur();
             TabloyuAc();
         }
 
@@ -268,13 +278,68 @@ namespace AkilliAydinlatma
             hakkindaPaneli?.EnableInClassList("gizli", acilacak != hakkindaPaneli);
             oyunPaneli?.EnableInClassList("gizli", acilacak != oyunPaneli);
             if (acilacak == oyunPaneli) OyunKartlariniKur();
+            if (acilacak == hakkindaPaneli) SesOnbellegiDurumunuYaz();
+        }
+
+        // Tüm sabit LUMA cümleleri (karşılama, senaryolar, Lamba Ustası, Tahmin Et!): sunum öncesi tek tıkla önbelleğe iner
+        public static System.Collections.Generic.IEnumerable<string> TumSabitSesCumleleri()
+        {
+            yield return Karsilama;
+            foreach (var c in SenaryoAnlatici.SabitCumleler()) yield return c;
+            foreach (var c in OyunModu.SabitCumleler()) yield return c;
+            foreach (var c in TahminModu.SabitCumleler()) yield return c;
+        }
+
+        void SesOnbellegiIsitVeyaDurdur()
+        {
+            if (LumaSes.IndirmeSuruyor)
+            {
+                LumaSes.IndirmeyiDurdur();
+                SesOnbellegiDurumunuYaz();
+                return;
+            }
+            LumaSes.OnbellegiIsit(TumSabitSesCumleleri(), (hazir, toplam, suruyor) =>
+                SesOnbellegiYansit(hazir, toplam, suruyor));
+        }
+
+        void SesOnbellegiDurumunuYaz()
+        {
+            var (hazir, toplam) = LumaSes.OnbellekDurumu(TumSabitSesCumleleri());
+            SesOnbellegiYansit(hazir, toplam, LumaSes.IndirmeSuruyor);
+        }
+
+        void SesOnbellegiYansit(int hazir, int toplam, bool suruyor)
+        {
+            if (sesOnbellekDurum == null || sesOnbellekDugme == null) return;
+            bool hepsiHazir = hazir >= toplam && toplam > 0;
+            if (hepsiHazir)
+            {
+                sesOnbellekDurum.text = $"Tüm sabit sesler diskte hazır ({hazir} / {toplam}). Sunumda internet olmadan da anında çalar.";
+                sesOnbellekDugme.text = "Hepsi hazır";
+                sesOnbellekDugme.SetEnabled(false);
+                sesOnbellekDugme.RemoveFromClassList("uyari");
+            }
+            else if (suruyor)
+            {
+                sesOnbellekDurum.text = $"Eksik sesler indiriliyor: {hazir} / {toplam} hazır (sunucu sınırına göre dakikada en fazla {LumaSes.IsitmaSiniri} cümle).";
+                sesOnbellekDugme.text = "Durdur";
+                sesOnbellekDugme.SetEnabled(true);
+                sesOnbellekDugme.AddToClassList("uyari");
+            }
+            else
+            {
+                sesOnbellekDurum.text = $"Önbellekte: {hazir} / {toplam} sabit cümle hazır. Sunumdan önce eksikleri indirip çevrimdışı güvence alabilirsiniz.";
+                sesOnbellekDugme.text = $"Eksik sesleri indir ({toplam - hazir})";
+                sesOnbellekDugme.SetEnabled(true);
+                sesOnbellekDugme.RemoveFromClassList("uyari");
+            }
         }
 
         void ArkaPlanTrafigi()
         {
             sim.SetPaused(false);
             sim.SetTimeScale(1);
-            if (senaryo != null) senaryo.Baslat(Senaryolar.AksamTrafigi);
+            if (senaryo != null) senaryo.Baslat(Senaryolar.OkulCikisi);
         }
 
         // ---- Menü seçenekleri ----
@@ -286,6 +351,7 @@ namespace AkilliAydinlatma
             if (senaryo != null) senaryo.Durdur();
             sim.YoluTemizle();
             sim.ResetEnergy();
+            sim.ZamaniSifirla();
             sim.SetNight(true);
             sim.SetTimeScale(5);
         }
@@ -295,7 +361,8 @@ namespace AkilliAydinlatma
             Kapat();
             donusPaneli = senaryoPaneli; // menüye dönünce başka senaryo seçilebilsin
             sim.ResetEnergy();
-            sim.SetTimeScale(5);
+            sim.ZamaniSifirla();
+            sim.SetTimeScale(s.VarsayilanCarpan);
             if (senaryo != null) senaryo.Baslat(s);
         }
 

@@ -130,41 +130,104 @@ namespace AkilliAydinlatma
             catch (IOException e) { Debug.LogWarning($"[LumaSes] Önbelleğe yazılamadı: {e.Message}"); }
         }
 
-        // ---- Önceden indirme ----
+        // ---- Önceden indirme ve sunum ısıtma ----
         // Verilen cümlelerden önbellekte olmayanları arka planda sırayla indirir (çalmaz). Canlı istek sürerken ya da
-        // son bir dakikada OnIndirmeSiniri kadar istek gitmişken beklenir. Yeni çağrı eskisinin yerini alır.
+        // son bir dakikada sınır kadar istek gitmişken beklenir. Yeni çağrı eskisinin yerini alır.
         // Bir kez inen cümle diskte kalır; sonraki oyunlarda hiç istek gitmez.
         static int onIndirmeNo;
+        public const int IsitmaSiniri = 6; // kullanıcı elle ısıtırken dakikada en fazla 6 (sunucu sınırı 8)
+        public static bool IndirmeSuruyor { get; private set; }
 
-        public static void OnceIndir(System.Collections.Generic.IEnumerable<string> cumleler)
+        public static System.Collections.Generic.List<string> TekilOkunuslar(System.Collections.Generic.IEnumerable<string> cumleler)
         {
-            onIndirmeNo++;
-            if (!Acik || cumleler == null) return;
             var liste = new System.Collections.Generic.List<string>();
+            if (cumleler == null) return liste;
             foreach (var c in cumleler)
             {
                 if (string.IsNullOrWhiteSpace(c)) continue;
                 string okunus = TurkceOkunus.Cevir(c);
                 if (!liste.Contains(okunus)) liste.Add(okunus);
             }
-            KaynakHazirla().StartCoroutine(OnceIndirAdimlari(liste, onIndirmeNo));
+            return liste;
         }
 
-        static IEnumerator OnceIndirAdimlari(System.Collections.Generic.List<string> liste, int no)
+        public static (int hazir, int toplam) OnbellekDurumu(System.Collections.Generic.IEnumerable<string> cumleler)
         {
+            var liste = TekilOkunuslar(cumleler);
+            int hazir = 0;
+            foreach (var m in liste)
+                if (File.Exists(OnbellekDosyasi(m))) hazir++;
+            return (hazir, liste.Count);
+        }
+
+        public static void OnceIndir(System.Collections.Generic.IEnumerable<string> cumleler)
+        {
+            onIndirmeNo++;
+            IndirmeSuruyor = false;
+            if (!Acik || cumleler == null) return;
+            var liste = TekilOkunuslar(cumleler);
+            KaynakHazirla().StartCoroutine(OnceIndirAdimlari(liste, onIndirmeNo, OnIndirmeSiniri, null));
+        }
+
+        // Hakkında panelindeki "Eksik sesleri indir" düğmesi: ses kapalı olsa bile önbelleği doldurur ve ilerlemeyi bildirir
+        public static void OnbellegiIsit(System.Collections.Generic.IEnumerable<string> cumleler, Action<int, int, bool> ilerleme)
+        {
+            onIndirmeNo++;
+            var liste = TekilOkunuslar(cumleler);
+            IndirmeSuruyor = true;
+            KaynakHazirla().StartCoroutine(OnceIndirAdimlari(liste, onIndirmeNo, IsitmaSiniri, ilerleme));
+        }
+
+        public static void IndirmeyiDurdur()
+        {
+            onIndirmeNo++;
+            IndirmeSuruyor = false;
+        }
+
+        static IEnumerator OnceIndirAdimlari(System.Collections.Generic.List<string> liste, int no, int dakikalikSinir,
+                                             Action<int, int, bool> ilerleme)
+        {
+            int toplam = liste.Count;
+            int hazir = 0;
+            foreach (var m in liste)
+                if (File.Exists(OnbellekDosyasi(m))) hazir++;
+            ilerleme?.Invoke(hazir, toplam, true);
+
             foreach (var metin in liste)
             {
+                if (no != onIndirmeNo) yield break;
                 string dosya = OnbellekDosyasi(metin);
                 if (File.Exists(dosya)) continue;
-                yield return new WaitForSecondsRealtime(2f);
-                while (istekte || SonDakikadakiIstek >= OnIndirmeSiniri) yield return new WaitForSecondsRealtime(1f);
-                if (no != onIndirmeNo) yield break;
-                if (File.Exists(dosya)) continue;
-                IstekKaydet();
-                using var istek = SesIstegi(metin);
-                yield return istek.SendWebRequest();
-                if (SesGeldi(istek)) OnbellegeYaz(dosya, istek.downloadHandler.data);
-                else if (istek.responseCode == 429) yield return new WaitForSecondsRealtime(30f); // sınır doldu: biraz bekle
+
+                for (int deneme = 0; deneme < 2; deneme++)
+                {
+                    yield return new WaitForSecondsRealtime(1.5f);
+                    while (istekte || SonDakikadakiIstek >= dakikalikSinir)
+                    {
+                        if (no != onIndirmeNo) yield break;
+                        yield return new WaitForSecondsRealtime(1f);
+                    }
+                    if (no != onIndirmeNo) yield break;
+                    if (File.Exists(dosya)) { hazir++; ilerleme?.Invoke(hazir, toplam, true); break; }
+
+                    IstekKaydet();
+                    using var istek = SesIstegi(metin);
+                    yield return istek.SendWebRequest();
+                    if (SesGeldi(istek))
+                    {
+                        OnbellegeYaz(dosya, istek.downloadHandler.data);
+                        hazir++;
+                        if (no == onIndirmeNo) ilerleme?.Invoke(hazir, toplam, true);
+                        break;
+                    }
+                    if (istek.responseCode == 429) yield return new WaitForSecondsRealtime(20f);
+                    else break; // ağ kopuksa bu cümleyi atla, sonrakini dene
+                }
+            }
+            if (no == onIndirmeNo)
+            {
+                IndirmeSuruyor = false;
+                ilerleme?.Invoke(hazir, toplam, false);
             }
         }
 

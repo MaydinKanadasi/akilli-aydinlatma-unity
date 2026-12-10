@@ -15,7 +15,6 @@ namespace AkilliAydinlatma
     {
         static string Tanitim(Senaryo s) => s.Kimlik switch
         {
-            "aksam" => "Akşam trafiği başlıyor. Araçlar art arda gelecek, yolda aynı anda üç dört araç olacak. Bakalım akıllı sistem ne kadar tasarruf edecek.",
             "geceyarisi" => "Gece yarısı senaryosu. Yol çoğu zaman boş, arada bir yaya ya da araç geçecek. Boş yolda lambalar tamamen kapalı kalır; tasarruf burada en yüksek.",
             "cikis" => "Okul çıkışı. Kaldırımda yayalar yürüyecek, yolda yavaş araçlar olacak. Yayaların önündeki lambaların yüzde kırk ve yirmi ile kademeli yandığını izleyin.",
             "otoyol" => "Otoyol senaryosu. Araçlar saatte doksan ile yüz otuz kilometre arasında gidecek. Hızlı araç, üç saniyede ulaşacağı lambaları önceden tam yaktırır.",
@@ -25,6 +24,14 @@ namespace AkilliAydinlatma
         const string HizliArac = "Dikkat: araç hızlı geldiği için önündeki lambalar şimdiden yüzde yüz yanıyor. Sürücü önünü karanlıkta görmez.";
         const string IlkYaya = "Yaya yavaş ilerliyor; önden tam yakmaya gerek yok. Önündeki lambalar yüzde kırk ve yirmi ile kademeli yanıyor.";
         const string CokluNesne = "Yolda birden çok nesne var. Her lamba, nesnelerden en çok ışık isteyene göre yanıyor.";
+
+        public static System.Collections.Generic.IEnumerable<string> SabitCumleler()
+        {
+            foreach (var s in Senaryolar.Hepsi) yield return Tanitim(s);
+            yield return HizliArac;
+            yield return IlkYaya;
+            yield return CokluNesne;
+        }
 
         SimulasyonYoneticisi sim;
         SenaryoKontrol senaryo;
@@ -53,7 +60,15 @@ namespace AkilliAydinlatma
             satirlar = kok.Q("senaryo-ozet-satirlar");
             baslik = kok.Q<Label>("senaryo-ozet-baslik");
             alt = kok.Q<Label>("senaryo-ozet-alt");
-            kok.Q<Button>("senaryo-ozet-tekrar").clicked += () => { KartiKapat(); if (sonBiten != null) senaryo.Baslat(sonBiten); };
+            kok.Q<Button>("senaryo-ozet-tekrar").clicked += () =>
+            {
+                KartiKapat();
+                if (sonBiten == null) return;
+                sim.ResetEnergy();
+                sim.ZamaniSifirla();
+                sim.SetTimeScale(sonBiten.VarsayilanCarpan);
+                senaryo.Baslat(sonBiten);
+            };
             kok.Q<Button>("senaryo-ozet-baska").clicked += () =>
             {
                 KartiKapat();
