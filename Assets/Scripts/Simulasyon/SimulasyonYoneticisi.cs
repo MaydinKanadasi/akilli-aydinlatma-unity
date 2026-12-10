@@ -33,6 +33,10 @@ namespace AkilliAydinlatma
         }
 
         readonly List<YoldakiNesne> nesneler = new List<YoldakiNesne>(); // gönderilme sırasıyla
+        readonly List<YoldakiNesne> siraliTampon = new List<YoldakiNesne>(); // Advance() sıralama tamponu
+        readonly List<TrackedObject> nesneTampon = new List<TrackedObject>();
+        SystemState onbellekDurum;
+        bool durumKirli = true;
 
         // ---- Durum (web ile aynı başlangıç: gece, yol boş, 5x, çalışıyor) ----
         public bool IsNight { get; private set; } = true;
@@ -42,15 +46,19 @@ namespace AkilliAydinlatma
         public double NormalWh { get; private set; }  // aynı sürede normal sistemin tüketimi
         public double SimTimeSec { get; private set; }
 
+        void DurumuGuncelle()
+        {
+            if (!durumKirli) return;
+            nesneTampon.Clear();
+            for (int i = 0; i < nesneler.Count; i++) nesneTampon.Add(nesneler[i].Durum);
+            onbellekDurum = KontrolMantigi.ComputeStateForAll(IsNight, nesneTampon);
+            durumKirli = false;
+        }
+
         // Yoldaki tüm nesneler (gönderilme sırasıyla) ve en son gönderilen (tek nesneli komutlar için)
         public IReadOnlyList<TrackedObject> Nesneler
         {
-            get
-            {
-                var liste = new TrackedObject[nesneler.Count];
-                for (int i = 0; i < liste.Length; i++) liste[i] = nesneler[i].Durum;
-                return liste;
-            }
+            get { DurumuGuncelle(); return nesneTampon; }
         }
         public TrackedObject? Nesne => nesneler.Count > 0 ? nesneler[nesneler.Count - 1].Durum : (TrackedObject?)null;
         public int NesneSayisi => nesneler.Count;
@@ -58,7 +66,10 @@ namespace AkilliAydinlatma
         // Sensörlerden ölçülen son hız: aynı nesnenin iki sensör arası mesafesi / geçen simülasyon süresi
         public double? OlculenHizKmh { get; private set; }
 
-        public SystemState State => KontrolMantigi.ComputeStateForAll(IsNight, Nesneler);
+        public SystemState State
+        {
+            get { DurumuGuncelle(); return onbellekDurum; }
+        }
 
         public void Baglan(LambaKontrol[] lambalar, SensorAlani[] sensorler, Transform[] yayalar, Transform[] araclar,
                            OrtamGecisi ortam)
@@ -163,6 +174,7 @@ namespace AkilliAydinlatma
                 return false;
             }
             nesneler.Add(new YoldakiNesne { Durum = new TrackedObject(tur, speedKmh, konum), GorselNo = no });
+            durumKirli = true;
             return true;
         }
 
@@ -177,6 +189,7 @@ namespace AkilliAydinlatma
             int no = System.Array.IndexOf(kullanilan, false);
             if (no < 0) return false;
             nesneler.Add(new YoldakiNesne { Durum = new TrackedObject(tur, speedKmh, position), GorselNo = no });
+            durumKirli = true;
             return true;
         }
 
@@ -198,17 +211,21 @@ namespace AkilliAydinlatma
                 son.GorselNo = no;
             }
             son.Durum = new TrackedObject(tur, speedKmh, son.Durum.Position);
+            durumKirli = true;
         }
 
         public void SetNight(bool isNight, bool aninda = false)
         {
             IsNight = isNight;
+            durumKirli = true;
             OrtamiUygula(aninda); // kurallar anında; görünüm varsayılan olarak yumuşak geçişle
         }
 
         public void SetPaused(bool paused) => Paused = paused;
 
-        public void SetTimeScale(int scale) => TimeScale = scale >= 10 ? 10 : scale >= 5 ? 5 : 1;
+        public void SetTimeScale(int scale) => TimeScale = scale >= 10 ? 10 : scale >= 5 ? 5 : scale >= 2 ? 2 : 1;
+
+        public void ZamaniSifirla() => SimTimeSec = 0;
 
         public void ResetEnergy()
         {
@@ -222,6 +239,7 @@ namespace AkilliAydinlatma
         {
             nesneler.Clear();
             OlculenHizKmh = null;
+            durumKirli = true;
         }
 
         // ---- Simülasyon adımı (web'deki advance() ile aynı sıra) ----
@@ -232,10 +250,11 @@ namespace AkilliAydinlatma
             var now = State;
 
             // Öndekinden arkaya doğru: her nesne aynı türdeki öndekine takip mesafesinden fazla yaklaşamaz
-            var sirali = new List<YoldakiNesne>(nesneler);
-            sirali.Sort((a, b) => b.Durum.Position.CompareTo(a.Durum.Position));
+            siraliTampon.Clear();
+            siraliTampon.AddRange(nesneler);
+            siraliTampon.Sort((a, b) => b.Durum.Position.CompareTo(a.Durum.Position));
             double? onArac = null, onYaya = null;
-            foreach (var n in sirali)
+            foreach (var n in siraliTampon)
             {
                 var o = n.Durum;
                 double yeni = KontrolMantigi.NextPosition(o, dt);
@@ -252,6 +271,7 @@ namespace AkilliAydinlatma
             }
             // Son lambayı geçip uzaklaşan nesneler yoldan çıkar
             nesneler.RemoveAll(n => n.Durum.Position > KontrolMantigi.ExitPosition);
+            durumKirli = true;
 
             SmartWh += now.PowerW * dt / 3600;
             NormalWh += now.NormalPowerW * dt / 3600;

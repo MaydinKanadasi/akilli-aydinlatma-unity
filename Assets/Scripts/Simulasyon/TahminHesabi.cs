@@ -120,11 +120,20 @@ namespace AkilliAydinlatma
 
         // ---- Oyun ----
 
-        // Bankadan karışık sırayla SoruSayisi kadar soru (aynı tohum aynı sırayı verir)
+        // Bankadan karışık sırayla SoruSayisi kadar soru (kısmi Fisher-Yates; aynı tohum aynı sırayı verir)
         public static Soru[] SorulariSec(int tohum)
         {
             var r = new Random(tohum);
-            return Banka.OrderBy(_ => r.Next()).Take(SoruSayisi).ToArray();
+            var kopya = (Soru[])Banka.Clone();
+            int adet = Math.Min(SoruSayisi, kopya.Length);
+            var secilen = new Soru[adet];
+            for (int i = 0; i < adet; i++)
+            {
+                int j = r.Next(i, kopya.Length);
+                (kopya[i], kopya[j]) = (kopya[j], kopya[i]);
+                secilen[i] = kopya[i];
+            }
+            return secilen;
         }
 
         // 100 üzerinden: 6 soruda 6 doğru 100, 5 doğru 83, 4 doğru 67, 3 doğru 50…

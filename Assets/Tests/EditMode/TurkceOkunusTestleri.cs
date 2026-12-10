@@ -79,5 +79,17 @@ namespace AkilliAydinlatma.Tests
                 Assert.IsFalse(a.Any(char.IsDigit), $"Açıklamada rakam kaldı ({s.Kimlik}): {a}");
             }
         }
+
+        [Test]
+        public void TumSabitLumaCumleleri_TekilVeRakamsiz()
+        {
+            var okunuslar = LumaSes.TekilOkunuslar(GirisMenusu.TumSabitSesCumleleri());
+            Assert.GreaterOrEqual(okunuslar.Count, 50, "Tüm modların sabit cümleleri listelenmeli");
+            foreach (var c in okunuslar)
+            {
+                Assert.IsFalse(string.IsNullOrWhiteSpace(c));
+                Assert.IsFalse(c.Any(char.IsDigit), $"Sabit cümlede rakam kaldı: {c}");
+            }
+        }
     }
 }

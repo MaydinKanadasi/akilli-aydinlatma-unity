@@ -85,6 +85,12 @@ namespace AkilliAydinlatma
             PlayerPrefs.Save();
         }
 
+        public static void SonAdiTemizle()
+        {
+            PlayerPrefs.DeleteKey(SonAdAnahtari);
+            PlayerPrefs.Save();
+        }
+
         // ---- Arayüz ----
 
         // Sonuç kartına eklenen satır: ad kutusu + "Tabloya yaz". Puan tabloya girmiyorsa yalnızca bilgi yazar.

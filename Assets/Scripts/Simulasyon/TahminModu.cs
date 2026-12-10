@@ -15,7 +15,18 @@ namespace AkilliAydinlatma
     [RequireComponent(typeof(SimulasyonYoneticisi), typeof(UIDocument))]
     public class TahminModu : MonoBehaviour
     {
+        const string Karsilama = "Tahmin Et'e hoş geldiniz. Yolu bir an donduracağım, siz de lambaların ne yapacağını tahmin edeceksiniz.";
         const string EnIyiAnahtari = "TahminEnIyiPuan";
+
+        public static System.Collections.Generic.IEnumerable<string> SabitCumleler()
+        {
+            yield return Karsilama;
+            foreach (var q in TahminHesabi.Banka)
+            {
+                yield return q.Metin;
+                yield return q.Aciklama;
+            }
+        }
         static readonly Color KoyuKutu = new Color(0.06f, 0.08f, 0.14f);
         static readonly Color Amber = new Color(0.96f, 0.77f, 0.26f);
 
@@ -39,6 +50,12 @@ namespace AkilliAydinlatma
         const float GecisSn = 1.4f; // sorular arası "Soru 6 / 10" yazısı
 
         public static int EnIyiPuan => PlayerPrefs.GetInt(EnIyiAnahtari, 0);
+
+        public static void EnIyiSifirla()
+        {
+            PlayerPrefs.DeleteKey(EnIyiAnahtari);
+            PlayerPrefs.Save();
+        }
 
         void Start()
         {
@@ -119,7 +136,7 @@ namespace AkilliAydinlatma
             panel.AddToClassList("gizli");
             sonucEkrani.AddToClassList("gizli");
             SesleriOnceIndir(null);
-            Soyle("Tahmin Et'e hoş geldiniz. Yolu bir an donduracağım, siz de lambaların ne yapacağını tahmin edeceksiniz.");
+            Soyle(Karsilama);
         }
 
         void Basla()
@@ -256,7 +273,8 @@ namespace AkilliAydinlatma
             cevaplandi = true;
 
             bool dogru = secim == s.Dogru;
-            if (dogru) dogruSayisi++;
+            if (dogru) { dogruSayisi++; OyunEfektleri.Dogru(); }
+            else OyunEfektleri.Yanlis();
             int onceki = puan;
             puan = TahminHesabi.Puan(dogruSayisi, sorular.Length);
             int kazanilan = puan - onceki;
@@ -321,6 +339,7 @@ namespace AkilliAydinlatma
             karar.text = metin;
             sorular = null;
             sonucEkrani.RemoveFromClassList("gizli");
+            OyunEfektleri.Zafer(dogruSayisi * 2 >= toplam);
             LumaSes.Sustur();
             Soyle(metin);
         }
