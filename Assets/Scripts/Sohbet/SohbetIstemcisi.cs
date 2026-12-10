@@ -146,16 +146,23 @@ namespace AkilliAydinlatma
 
         // Komutları simülasyona uygular (sunucu sırasıyla: gece/gündüz, duraklat, çarpan, sıfırla, gönder).
         // Uygulanan komutların Türkçe açıklamalarını döndürür (sohbette etiket olarak gösterilir).
-        public static List<string> EylemleriUygula(IEnumerable<SohbetEylemi> eylemler, SimulasyonYoneticisi sim)
+        public static List<string> EylemleriUygula(IEnumerable<SohbetEylemi> eylemler, SimulasyonYoneticisi sim) =>
+            EylemleriUygula(eylemler, sim, out _);
+
+        public static List<string> EylemleriUygula(IEnumerable<SohbetEylemi> eylemler, SimulasyonYoneticisi sim, out bool nesneGonderildi)
         {
             var uygulanan = new List<string>();
+            nesneGonderildi = false;
             foreach (var e in eylemler)
             {
                 if (e == null) continue;
                 var a = e.args ?? new SohbetEylemArgs();
                 switch (e.name)
                 {
-                    case "spawn_object": sim.Spawn(a.speedKmh); break;
+                    case "spawn_object":
+                        if (!sim.Spawn(a.speedKmh)) continue; // havuz doluysa uygulanmadı
+                        nesneGonderildi = true;
+                        break;
                     case "set_night": sim.SetNight(a.isNight); break;
                     case "set_paused": sim.SetPaused(a.paused); break;
                     case "set_time_scale": sim.SetTimeScale(a.scale); break;
@@ -173,8 +180,9 @@ namespace AkilliAydinlatma
             switch (e.name)
             {
                 case "spawn_object":
-                    string tur = KontrolMantigi.ClassifyBySpeed(a.speedKmh) == ObjectType.Car ? "Araç" : "Yaya";
-                    return $"{tur} gönderildi ({ArayuzPaneli.SayiYaz(a.speedKmh, "0.#")} km/s)";
+                    double hiz = SimulasyonYoneticisi.HiziSinirla(a.speedKmh);
+                    string tur = KontrolMantigi.ClassifyBySpeed(hiz) == ObjectType.Car ? "Araç" : "Yaya";
+                    return $"{tur} gönderildi ({ArayuzPaneli.SayiYaz(hiz, "0.#")} km/s)";
                 case "set_night": return a.isNight ? "Gece yapıldı" : "Gündüz yapıldı";
                 case "set_paused": return a.paused ? "Duraklatıldı" : "Devam ediyor";
                 case "set_time_scale": return $"Zaman çarpanı {a.scale}x";

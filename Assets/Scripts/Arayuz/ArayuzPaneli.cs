@@ -12,23 +12,24 @@ namespace AkilliAydinlatma
     {
         SimulasyonYoneticisi sim;
         SenaryoKontrol senaryo;
-        readonly System.Collections.Generic.Dictionary<Senaryo, Button> senaryoDugmeleri =
-            new System.Collections.Generic.Dictionary<Senaryo, Button>();
 
         VisualElement panel;
-        Button goster, menuKucuk, geceGunduz, duraklat;
+        Button gizleDugmesi, goster, menuKucuk, geceGunduz, duraklat;
+        Button gonderYaya, gonderArac, gonderHizli, gonderDugmesi, sifirlaDugmesi;
         Button[] olcekler;
         Slider hiz;
         Label ortam, simDurumu, hizDegeri, nesne, olculenHiz;
         Label gucAkilli, gucNormal, tasarrufAnlik, tasarrufToplam, bildirim;
         VisualElement cekmece, kokOge;
         Button kontrollerDugmesi;
+        readonly System.Collections.Generic.List<System.Action> temizlenecekOlaylar =
+            new System.Collections.Generic.List<System.Action>();
 
         // Tek nesne bildirimi: yol dolduğu andan boşaldığı ana kadar geçenlerin özeti (senaryo dışında)
         bool yolDoluydu;
         int pencereNesne, oncekiSayi;
         string ilkNesne;
-        double pencereAkilliWh, pencereNormalWh, pencereBaslangic;
+        double pencereAkilliWh, pencereNormalWh, pencereBirikenAkilliWh, pencereBirikenNormalWh, pencereBaslangic;
         float bildirimBitis;
         const float BildirimSuresi = 5f;
         VisualElement[] lambaDolgu;
@@ -36,9 +37,17 @@ namespace AkilliAydinlatma
 
         static readonly int[] OlcekDegerleri = { 1, 5, 10 };
 
+        void TiklamaBagla(Button dugme, System.Action islem)
+        {
+            if (dugme == null) return;
+            dugme.clicked += islem;
+            temizlenecekOlaylar.Add(() => dugme.clicked -= islem);
+        }
+
         // UIDocument ağacı kendi OnEnable'ında (bizimkinden önce) kurar; etkinleştirilince yeniden kurulur
         void OnEnable()
         {
+            OlaylariTemizle();
             sim = GetComponent<SimulasyonYoneticisi>();
             var kok = GetComponent<UIDocument>().rootVisualElement;
             kokOge = kok;
@@ -50,50 +59,43 @@ namespace AkilliAydinlatma
             }
 
             panel = kok.Q("panel");
+            gizleDugmesi = kok.Q<Button>("gizle");
             goster = kok.Q<Button>("goster");
             menuKucuk = kok.Q<Button>("menu-kucuk"); // panel gizliyken menüye dönüş (GirisMenusu bağlar)
-            kok.Q<Button>("gizle").clicked += () => Gizle(true);
-            goster.clicked += () => Gizle(false);
+            TiklamaBagla(gizleDugmesi, () => Gizle(true));
+            TiklamaBagla(goster, () => Gizle(false));
 
-            kok.Q<Button>("gonder-yaya").clicked += () => Gonder(5);
-            kok.Q<Button>("gonder-arac").clicked += () => Gonder(50);
-            kok.Q<Button>("gonder-hizli").clicked += () => Gonder(90);
+            gonderYaya = kok.Q<Button>("gonder-yaya");
+            gonderArac = kok.Q<Button>("gonder-arac");
+            gonderHizli = kok.Q<Button>("gonder-hizli");
+            TiklamaBagla(gonderYaya, () => Gonder(5));
+            TiklamaBagla(gonderArac, () => Gonder(50));
+            TiklamaBagla(gonderHizli, () => Gonder(90));
             hiz = kok.Q<Slider>("hiz");
             hizDegeri = kok.Q<Label>("hiz-degeri");
-            // Kaydırıcı yoldaki nesnenin hızını da değiştirir (eşiği geçerse türü değişir: 6. kural)
-            hiz.RegisterValueChangedCallback(e =>
-            {
-                float kmh = Mathf.Round(e.newValue);
-                hizDegeri.text = $"{kmh:0} km/s";
-                sim.SetObjectSpeed(kmh);
-            });
-            kok.Q<Button>("gonder").clicked += () => sim.Spawn(Mathf.Round(hiz.value));
+            // Kaydırıcı sıradaki "Gönder" için hızı ayarlar (yoldaki mevcut araçları aniden yayaya çevirmez)
+            EventCallback<ChangeEvent<float>> hizDegisti = e => hizDegeri.text = $"{Mathf.Round(e.newValue):0} km/s";
+            hiz.RegisterValueChangedCallback(hizDegisti);
+            temizlenecekOlaylar.Add(() => hiz.UnregisterValueChangedCallback(hizDegisti));
+            gonderDugmesi = kok.Q<Button>("gonder");
+            TiklamaBagla(gonderDugmesi, () => sim.Spawn(Mathf.Round(hiz.value)));
 
             geceGunduz = kok.Q<Button>("gece-gunduz");
-            geceGunduz.clicked += () => sim.SetNight(!sim.IsNight);
+            TiklamaBagla(geceGunduz, () => sim.SetNight(!sim.IsNight));
             duraklat = kok.Q<Button>("duraklat");
-            duraklat.clicked += () => sim.SetPaused(!sim.Paused);
+            TiklamaBagla(duraklat, () => sim.SetPaused(!sim.Paused));
             olcekler = new Button[OlcekDegerleri.Length];
             for (int i = 0; i < OlcekDegerleri.Length; i++)
             {
                 int k = OlcekDegerleri[i];
                 olcekler[i] = kok.Q<Button>($"olcek-{k}");
-                olcekler[i].clicked += () => sim.SetTimeScale(k);
+                TiklamaBagla(olcekler[i], () => sim.SetTimeScale(k));
             }
-            kok.Q<Button>("sifirla").clicked += () => sim.ResetEnergy();
+            sifirlaDugmesi = kok.Q<Button>("sifirla");
+            TiklamaBagla(sifirlaDugmesi, () => sim.ResetEnergy());
 
-            // Hazır senaryolar: düğme adı "senaryo-<kimlik>"
+            // Aktif senaryo durumu üst bilgide gösterilir (senaryolar giriş menüsünden seçilir)
             senaryo = GetComponent<SenaryoKontrol>();
-            senaryoDugmeleri.Clear();
-            foreach (var s in Senaryolar.Hepsi)
-            {
-                var dugme = kok.Q<Button>($"senaryo-{s.Kimlik}");
-                if (dugme == null) continue;
-                senaryoDugmeleri[s] = dugme;
-                dugme.clicked += () => { if (senaryo != null) senaryo.Baslat(s); };
-            }
-            var durdur = kok.Q<Button>("senaryo-durdur");
-            if (durdur != null) durdur.clicked += () => { if (senaryo != null) senaryo.Durdur(); };
 
             ortam = kok.Q<Label>("ortam");
             simDurumu = kok.Q<Label>("sim-durumu");
@@ -107,16 +109,40 @@ namespace AkilliAydinlatma
             cekmece = kok.Q("cekmece");
             kontrollerDugmesi = kok.Q<Button>("kontroller-ac");
             if (kontrollerDugmesi != null && cekmece != null)
-                kontrollerDugmesi.clicked += () =>
+                TiklamaBagla(kontrollerDugmesi, () =>
                 {
                     bool ac = cekmece.ClassListContains("gizli");
                     cekmece.EnableInClassList("gizli", !ac);
                     kontrollerDugmesi.EnableInClassList("acik", ac);
                     kontrollerDugmesi.text = ac ? "Kapat" : "Kontroller";
-                };
+                });
+
+            if (sim != null) sim.EnerjiSifirlanacak += EnerjiSifirlanacak;
 
             LambalariKur(kok.Q("lambalar"), KontrolMantigi.LampCount);
             Guncelle();
+        }
+
+        void OnDisable()
+        {
+            if (sim != null) sim.EnerjiSifirlanacak -= EnerjiSifirlanacak;
+            OlaylariTemizle();
+        }
+
+        void OlaylariTemizle()
+        {
+            foreach (var temizle in temizlenecekOlaylar) temizle();
+            temizlenecekOlaylar.Clear();
+        }
+
+        // Geçiş sürerken enerji sıfırlanırsa o ana dek biriken enerjiyi koru (fark negatife düşmesin)
+        void EnerjiSifirlanacak()
+        {
+            if (!yolDoluydu || sim == null) return;
+            pencereBirikenAkilliWh += System.Math.Max(0, sim.SmartWh - pencereAkilliWh);
+            pencereBirikenNormalWh += System.Math.Max(0, sim.NormalWh - pencereNormalWh);
+            pencereAkilliWh = 0;
+            pencereNormalWh = 0;
         }
 
         // Her lamba: ad, parlaklık çubuğu, yüzde ve PWM duty (0–255)
@@ -163,8 +189,6 @@ namespace AkilliAydinlatma
             simDurumu.text = $"{(sim.Paused ? "Duraklatıldı" : "Çalışıyor")} · {sim.TimeScale}x · " +
                              $"süre {SureYaz(sim.SimTimeSec)}" +
                              (senaryoDurumu != null ? $" · Senaryo: {senaryoDurumu}" : "");
-            foreach (var cift in senaryoDugmeleri)
-                cift.Value.EnableInClassList("secili", senaryo != null && senaryo.Oynatici.Aktif == cift.Key);
 
             geceGunduz.text = s.IsNight ? "Gündüze geç" : "Geceye geç";
             duraklat.text = sim.Paused ? "Devam et" : "Duraklat";
@@ -210,6 +234,8 @@ namespace AkilliAydinlatma
                 ilkNesne = NesneKisaYaz(sim.Nesne);
                 pencereAkilliWh = sim.SmartWh;
                 pencereNormalWh = sim.NormalWh;
+                pencereBirikenAkilliWh = 0;
+                pencereBirikenNormalWh = 0;
                 pencereBaslangic = sim.SimTimeSec;
             }
             else if (yolDoluydu && sayi > 0 && sayi > oncekiSayi)
@@ -219,7 +245,8 @@ namespace AkilliAydinlatma
             else if (yolDoluydu && sayi == 0)
             {
                 yolDoluydu = false;
-                double akilli = sim.SmartWh - pencereAkilliWh, normal = sim.NormalWh - pencereNormalWh;
+                double akilli = pencereBirikenAkilliWh + System.Math.Max(0, sim.SmartWh - pencereAkilliWh);
+                double normal = pencereBirikenNormalWh + System.Math.Max(0, sim.NormalWh - pencereNormalWh);
                 string kim = pencereNesne == 1 ? ilkNesne : $"{pencereNesne} nesne";
                 bildirim.text = $"{kim} geçti · {SayiYaz(sim.SimTimeSec - pencereBaslangic, "0")} sn · " +
                                 $"tasarruf {TasarrufYaz(akilli, normal, "0")}";

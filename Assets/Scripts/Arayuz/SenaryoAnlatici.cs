@@ -33,7 +33,7 @@ namespace AkilliAydinlatma
         Label baslik, alt;
 
         Senaryo aktif, sonBiten;
-        double basAkilliWh, basNormalWh, basZaman;
+        double basAkilliWh, basNormalWh, birikenAkilliWh, birikenNormalWh, basZaman;
         bool hizliSoylendi, yayaSoylendi, cokluSoylendi;
         string bekleyen;
 
@@ -64,6 +64,26 @@ namespace AkilliAydinlatma
 
             senaryo.Oynatici.Basladi += Basladi;
             senaryo.Oynatici.Bitti += Bitti;
+            sim.EnerjiSifirlanacak += EnerjiSifirlanacak;
+        }
+
+        void OnDestroy()
+        {
+            if (senaryo != null)
+            {
+                senaryo.Oynatici.Basladi -= Basladi;
+                senaryo.Oynatici.Bitti -= Bitti;
+            }
+            if (sim != null) sim.EnerjiSifirlanacak -= EnerjiSifirlanacak;
+        }
+
+        void EnerjiSifirlanacak()
+        {
+            if (aktif == null || sim == null) return;
+            birikenAkilliWh += System.Math.Max(0, sim.SmartWh - basAkilliWh);
+            birikenNormalWh += System.Math.Max(0, sim.NormalWh - basNormalWh);
+            basAkilliWh = 0;
+            basNormalWh = 0;
         }
 
         bool MenuAcik => kok != null && kok.ClassListContains("menu-modu");
@@ -75,6 +95,8 @@ namespace AkilliAydinlatma
             if (aktif == null) return;
             basAkilliWh = sim.SmartWh;
             basNormalWh = sim.NormalWh;
+            birikenAkilliWh = 0;
+            birikenNormalWh = 0;
             basZaman = sim.SimTimeSec;
             hizliSoylendi = yayaSoylendi = cokluSoylendi = false;
             bekleyen = null;
@@ -120,7 +142,8 @@ namespace AkilliAydinlatma
             int arac = 0;
             foreach (var a in s.Adimlar) if (KontrolMantigi.ClassifyBySpeed(a.HizKmh) == ObjectType.Car) arac++;
             int yaya = s.Adimlar.Length - arac;
-            double akilli = sim.SmartWh - basAkilliWh, normal = sim.NormalWh - basNormalWh;
+            double akilli = birikenAkilliWh + System.Math.Max(0, sim.SmartWh - basAkilliWh);
+            double normal = birikenNormalWh + System.Math.Max(0, sim.NormalWh - basNormalWh);
             double sure = sim.SimTimeSec - basZaman;
             double tasarruf = normal > 0 ? (1 - akilli / normal) * 100 : 0;
 

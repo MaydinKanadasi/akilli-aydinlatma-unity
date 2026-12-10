@@ -59,22 +59,13 @@
                     <ui:Button name="sifirla" text="Enerjiyi sıfırla" class="dugme" />
                     <ui:Label name="olculen-hiz" text="Sensörle ölçülen hız: —" class="ikincil cekmece-ara" />
                 </ui:VisualElement>
-                <!-- Hazır senaryolar (Senaryolar.cs): düğme adı "senaryo-<kimlik>" -->
-                <ui:VisualElement class="satir">
-                    <ui:Label text="Senaryo" class="etiket" />
-                    <ui:Button name="senaryo-aksam" text="Akşam trafiği" class="dugme" />
-                    <ui:Button name="senaryo-geceyarisi" text="Gece yarısı" class="dugme" />
-                    <ui:Button name="senaryo-cikis" text="Okul çıkışı" class="dugme" />
-                    <ui:Button name="senaryo-otoyol" text="Otoyol" class="dugme" />
-                    <ui:Button name="senaryo-durdur" text="Durdur" class="dugme kucuk" />
-                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
         <!-- Tek nesne bildirimi (ArayuzPaneli): elle gönderilen araç/yaya yoldan çıkınca birkaç saniye -->
         <ui:Label name="bildirim" class="bildirim gizli" picking-mode="Ignore" />
 
-        <!-- Senaryo sonu özet kartı (SenaryoOzeti.cs) -->
+        <!-- Senaryo sonu özet kartı (SenaryoAnlatici.cs) -->
         <ui:VisualElement name="senaryo-ozet" class="gece-ozet gizli">
             <ui:VisualElement class="gece-ozet-kutu">
                 <ui:Label name="senaryo-ozet-baslik" text="Senaryo bitti" class="giris-panel-baslik" />
@@ -149,35 +140,116 @@
         <!-- Oyun (OyunModu.cs): giriş kartı, oyun paneli (süre, 5 lamba düğmesi), sonuç ekranı -->
         <ui:VisualElement name="oyun-giris" class="gece-ozet gizli">
             <ui:VisualElement class="gece-ozet-kutu">
-                <ui:Label text="Sen mi akıllı sistem mi?" class="giris-panel-baslik" />
-                <ui:Label class="giris-metin" text="60 saniye boyunca yoldan araçlar ve yayalar geçecek. Sokak lambalarını siz yöneteceksiniz: 1, 2, 3, 4, 5 tuşları (ya da ekrandaki düğmeler) ilgili lambayı yakar ya da söndürür.&#10;&#10;Yaya, en yakınındaki lamba kapalıyken karanlıkta kalır; araç ise bulunduğu lamba ya da önündeki lamba kapalıyken (sürücü önünü göremez). Puan: yüzde 60 güvenlik (karanlıkta kalmamak) + yüzde 40 enerji tasarrufu. Aynı trafikte akıllı sistemin puanıyla karşılaştırılacaksınız." />
+                <ui:Label text="Lamba Ustası" class="giris-panel-baslik" />
+                <ui:Label class="giris-metin" text="Sokak lambalarını siz yönetin! Lambalar hiç sönmez, kısık yanar. Düğmelere tıklayın ya da 1–5 tuşlarına basın: lamba kısıktan tama, tamdan kısığa geçer. Yayanın yanındaki lambayı, arabanın da yanındaki ve önündeki lambayı tam yakın; kimsenin olmadığı yerde kısın. Üç görev var, her birinin kendi kuralı var. Herkes aydınlıkta kalırsa bir yıldız, elektrik de tasarruf ederseniz iki ve üç yıldız." />
+                <ui:VisualElement name="oyun-seviyeler" class="oyun-seviyeler" />
                 <ui:VisualElement class="satir gece-dugmeler">
-                    <ui:Button name="oyun-basla" text="Başla" class="dugme vurgu" />
                     <ui:Button name="oyun-giris-menu" text="‹ Menü" class="dugme menu-dugmesi" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:VisualElement name="oyun-paneli" class="gece-paneli gizli">
-            <ui:Label text="SEN Mİ AKILLI SİSTEM Mİ?" class="gece-ust" />
-            <ui:Label name="oyun-sure" text="60" class="gece-saat" />
-            <ui:VisualElement class="satir oyun-lambalar">
+        <!-- Oyun ekranı (6 Aralık): sol üstte küçük bilgi kutusu, altta lamba düğmeleri; yol ve araçlar açık kalır -->
+        <ui:VisualElement name="oyun-paneli" class="oyun-hud gizli" picking-mode="Ignore">
+            <ui:VisualElement class="oyun-ust-kutu">
+                <ui:Label name="oyun-ust" text="LAMBA USTASI" class="gece-ust" />
+                <ui:VisualElement class="satir oyun-ust-satir">
+                    <ui:Label name="oyun-sure" text="30" class="oyun-sure" />
+                    <ui:Label name="oyun-durum" class="oyun-durum" />
+                </ui:VisualElement>
+                <ui:Button name="oyun-cik" text="‹ Menü" class="dugme kucuk menu-dugmesi" />
+            </ui:VisualElement>
+            <!-- "Pil bitmeden": üst ortada büyük pil göstergesi -->
+            <ui:VisualElement name="oyun-pil" class="oyun-pil gizli" picking-mode="Ignore">
+                <ui:Label text="PİL" class="oyun-pil-baslik" />
+                <ui:VisualElement class="oyun-pil-kutu">
+                    <ui:VisualElement name="oyun-pil-dolgu" class="oyun-pil-dolgu" />
+                </ui:VisualElement>
+                <ui:Label name="oyun-pil-yazi" text="%100" class="oyun-pil-yazi" />
+            </ui:VisualElement>
+            <ui:VisualElement class="oyun-alt-kutu">
                 <ui:Button name="oyun-lamba-1" text="1" class="dugme oyun-lamba" />
                 <ui:Button name="oyun-lamba-2" text="2" class="dugme oyun-lamba" />
                 <ui:Button name="oyun-lamba-3" text="3" class="dugme oyun-lamba" />
                 <ui:Button name="oyun-lamba-4" text="4" class="dugme oyun-lamba" />
                 <ui:Button name="oyun-lamba-5" text="5" class="dugme oyun-lamba" />
             </ui:VisualElement>
-            <ui:Label name="oyun-durum" class="gece-durum" />
-            <ui:Button name="oyun-cik" text="‹ Menü" class="dugme menu-dugmesi" />
         </ui:VisualElement>
         <ui:VisualElement name="oyun-sonuc" class="gece-ozet gizli">
             <ui:VisualElement class="gece-ozet-kutu">
-                <ui:Label text="Sonuç" class="giris-panel-baslik" />
+                <ui:Label name="oyun-sonuc-baslik" text="Sonuç" class="giris-panel-baslik" />
+                <ui:VisualElement name="oyun-yildizlar" class="yildizlar buyuk" />
                 <ui:VisualElement name="oyun-sonuc-tablo" />
                 <ui:Label name="oyun-karar" class="oyun-karar" />
                 <ui:VisualElement class="satir gece-dugmeler">
-                    <ui:Button name="oyun-tekrar" text="Tekrar oyna" class="dugme vurgu" />
+                    <ui:Button name="oyun-tekrar" text="Tekrar" class="dugme" />
+                    <ui:Button name="oyun-sonraki" text="Sonraki seviye" class="dugme vurgu" />
+                    <ui:Button name="oyun-seviye-sec" text="Seviyeler" class="dugme" />
                     <ui:Button name="oyun-sonuc-menu" text="‹ Menü" class="dugme menu-dugmesi" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Tahmin Et! (TahminModu.cs): giriş kartı, soru ekranı (sol üstte bilgi, altta soru + şıklar + lambalar), sonuç -->
+        <ui:VisualElement name="tahmin-giris" class="gece-ozet gizli">
+            <ui:VisualElement class="gece-ozet-kutu">
+                <ui:Label text="Tahmin Et!" class="giris-panel-baslik" />
+                <ui:Label class="giris-metin" text="LUMA yolu bir an dondurur ve sorar: Lambalar ne yapar? Neden böyle yanar? Siz tahmin edin, sonra lambalar yanıp doğru cevabı göstersin. 6 soru var; puan 100 üzerinden, hepsini bilen 100 alır. Acele yok, istediğiniz kadar düşünün. Şıklara tıklayın ya da 1, 2, 3 tuşlarına basın." />
+                <ui:Label name="tahmin-en-iyi" class="tahmin-en-iyi" />
+                <ui:VisualElement class="satir gece-dugmeler">
+                    <ui:Button name="tahmin-basla" text="Başla" class="dugme vurgu" />
+                    <ui:Button name="tahmin-giris-menu" text="‹ Menü" class="dugme menu-dugmesi" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="tahmin-paneli" class="oyun-hud gizli" picking-mode="Ignore">
+            <ui:VisualElement class="oyun-ust-kutu">
+                <ui:Label name="tahmin-ust" text="TAHMİN ET!" class="gece-ust" />
+                <ui:VisualElement class="satir oyun-ust-satir">
+                    <ui:Label name="tahmin-puan" text="0" class="oyun-sure tahmin-puan" />
+                    <ui:Label name="tahmin-durum" class="oyun-durum" />
+                </ui:VisualElement>
+                <ui:Button name="tahmin-cik" text="‹ Menü" class="dugme kucuk menu-dugmesi" />
+            </ui:VisualElement>
+            <ui:Label name="tahmin-gecis" class="tahmin-gecis gizli" picking-mode="Ignore" />
+            <ui:VisualElement name="tahmin-kart" class="tahmin-alt-kutu">
+                <ui:VisualElement class="satir tahmin-kart-ust">
+                    <ui:Label name="tahmin-soru-no" class="tahmin-soru-no" />
+                    <ui:VisualElement name="tahmin-ilerleme" class="tahmin-ilerleme" />
+                </ui:VisualElement>
+                <ui:Label name="tahmin-soru" class="tahmin-soru" />
+                <ui:VisualElement class="tahmin-siklar">
+                    <ui:Button name="tahmin-sik-1" class="dugme tahmin-sik" />
+                    <ui:Button name="tahmin-sik-2" class="dugme tahmin-sik" />
+                    <ui:Button name="tahmin-sik-3" class="dugme tahmin-sik" />
+                    <ui:Button name="tahmin-sik-4" class="dugme tahmin-sik" />
+                </ui:VisualElement>
+                <ui:Label name="tahmin-aciklama" class="tahmin-aciklama gizli" />
+                <ui:VisualElement class="satir tahmin-alt-satir">
+                    <ui:VisualElement name="tahmin-lambalar" class="tahmin-lambalar" />
+                    <ui:Button name="tahmin-sonraki" text="Sonraki soru ›" class="dugme vurgu tahmin-sonraki gizli" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="tahmin-sonuc" class="gece-ozet gizli">
+            <ui:VisualElement class="gece-ozet-kutu">
+                <ui:Label name="tahmin-sonuc-baslik" text="Sonuç" class="giris-panel-baslik" />
+                <ui:VisualElement name="tahmin-sonuc-satirlar" />
+                <ui:Label name="tahmin-karar" class="oyun-karar" />
+                <ui:VisualElement class="satir gece-dugmeler">
+                    <ui:Button name="tahmin-tekrar" text="Tekrar" class="dugme vurgu" />
+                    <ui:Button name="tahmin-sonuc-menu" text="‹ Menü" class="dugme menu-dugmesi" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Puan tablosu (PuanTablosu.cs, GirisMenusu.TabloyuAc): iki oyunun en iyi 10 skoru yan yana -->
+        <ui:VisualElement name="puan-tablosu" class="gece-ozet gizli">
+            <ui:VisualElement class="gece-ozet-kutu puan-kutu">
+                <ui:Label text="Puan tablosu" class="giris-panel-baslik" />
+                <ui:VisualElement name="puan-sutunlar" class="puan-sutunlar" />
+                <ui:VisualElement class="satir gece-dugmeler">
+                    <ui:Button name="puan-kapat" text="Kapat" class="dugme vurgu" />
+                    <ui:Button name="puan-temizle" text="Tabloyu temizle" class="dugme" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -190,9 +262,8 @@
                 <ui:Label text="Yaya ve aracı algılayıp sokak lambalarını PWM ile kısan, enerji tasarruflu bir sistemin simülasyonu" class="giris-alt" />
                 <ui:Button name="giris-serbest" text="Serbest mod" class="dugme giris-dugme vurgu" />
                 <ui:Button name="giris-senaryolar" text="Senaryolar" class="dugme giris-dugme" />
-                <ui:Button name="giris-gece" text="Bütün gece (8 saat, yaklaşık 2 dakika)" class="dugme giris-dugme" />
                 <ui:Button name="giris-tur" text="Kamera turu" class="dugme giris-dugme" />
-                <ui:Button name="giris-oyun" text="Oyun: Sen mi akıllı sistem mi?" class="dugme giris-dugme" />
+                <ui:Button name="giris-oyunlar" text="Oyunlar" class="dugme giris-dugme" />
                 <ui:Button name="giris-hakkinda" text="Hakkında" class="dugme giris-dugme" />
                 <ui:Button name="giris-cikis" text="Çıkış" class="dugme giris-dugme" />
                 <ui:Label name="giris-luma" class="giris-luma" />
@@ -200,7 +271,12 @@
             <ui:VisualElement name="giris-senaryo-paneli" class="giris-sag gizli">
                 <ui:Label text="Senaryolar" class="giris-panel-baslik" />
                 <ui:Label text="Bir senaryo seçin; simülasyon gece, o trafikle başlar." class="giris-alt" />
-                <ui:VisualElement name="giris-kartlar" />
+                <ui:VisualElement name="giris-kartlar" class="kart-izgara" />
+            </ui:VisualElement>
+            <ui:VisualElement name="giris-oyun-paneli" class="giris-sag gizli">
+                <ui:Label text="Oyunlar" class="giris-panel-baslik" />
+                <ui:Label text="Bir oyun seçin; LUMA size eşlik edecek." class="giris-alt" />
+                <ui:VisualElement name="giris-oyun-kartlari" class="kart-izgara" />
             </ui:VisualElement>
             <ui:ScrollView name="giris-hakkinda-paneli" class="giris-sag gizli">
                 <ui:Label text="Hakkında" class="giris-panel-baslik" />
@@ -210,8 +286,20 @@
                 <ui:Label class="giris-ara-baslik" text="Dersler" />
                 <ui:Label class="giris-metin" text="Karmaşık Mühendislik Tasarımı (MOS2-4701): sistem davranışı, sensörler, enerji tasarrufu, dijital ikiz.&#10;Bilgisayar Grafiklerinin Temelleri: elle anahtar kare animasyonları (yaya yürüyüşü, LUMA, kamera turu), ışıklandırma ve gölgelendirme (gölge, emission, bloom, gece-gündüz geçişi)." />
                 <ui:Label class="giris-ara-baslik" text="LUMA" />
-                <ui:Label class="giris-metin" text="Adını ışık birimi lümenden alan yapay zekâ asistanı. Doğal dille komut alır (gece yap, araç gönder) ve enerji tasarrufunu açıklar; cevaplarını sesli verir. Ses: ElevenLabs (elevenlabs.io), yedek ses macOS Yelda." />
+                <ui:Label class="giris-metin" text="Adını ışık birimi lümenden alan yapay zekâ asistanı. Doğal dille komut alır (gece yap, araç gönder) ve enerji tasarrufunu açıklar; cevaplarını sesli verir. Ses: ElevenLabs (elevenlabs.io)." />
             </ui:ScrollView>
+        </ui:VisualElement>
+
+        <!-- Çıkış (GirisMenusu): her ekranda sol altta küçük düğme ve Esc; önce onay sorar. En sonda: her şeyin üstünde -->
+        <ui:Button name="cikis-dugmesi" text="Çıkış" class="dugme kucuk cikis-dugmesi" />
+        <ui:VisualElement name="cikis-onay" class="gece-ozet gizli">
+            <ui:VisualElement class="gece-ozet-kutu cikis-kutu">
+                <ui:Label text="Uygulamadan çıkılsın mı?" class="giris-panel-baslik" />
+                <ui:VisualElement class="satir gece-dugmeler">
+                    <ui:Button name="cikis-evet" text="Çık" class="dugme vurgu" />
+                    <ui:Button name="cikis-hayir" text="Vazgeç" class="dugme" />
+                </ui:VisualElement>
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

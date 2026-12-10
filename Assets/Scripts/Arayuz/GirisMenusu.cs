@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AkilliAydinlatma
@@ -28,7 +29,7 @@ namespace AkilliAydinlatma
 
         SimulasyonYoneticisi sim;
         SenaryoKontrol senaryo;
-        VisualElement kok, giris, senaryoPaneli, hakkindaPaneli;
+        VisualElement kok, giris, senaryoPaneli, hakkindaPaneli, oyunPaneli, oyunKartlari;
         Label lumaYazisi;
         float acilisZamani;
         VisualElement donusPaneli; // menüye dönülünce açık gelecek sağ panel (senaryodan dönülünce kartlar)
@@ -56,31 +57,24 @@ namespace AkilliAydinlatma
             }
             senaryoPaneli = kok.Q("giris-senaryo-paneli");
             hakkindaPaneli = kok.Q("giris-hakkinda-paneli");
+            oyunPaneli = kok.Q("giris-oyun-paneli");
+            oyunKartlari = kok.Q("giris-oyun-kartlari");
             lumaYazisi = kok.Q<Label>("giris-luma");
 
             kok.Q<Button>("giris-serbest").clicked += SerbestMod;
             kok.Q<Button>("giris-senaryolar").clicked += () => SagPanel(senaryoPaneli);
             kok.Q<Button>("giris-hakkinda").clicked += () => SagPanel(hakkindaPaneli);
             kok.Q<Button>("giris-tur").clicked += KameraTurunuBaslat;
-            kok.Q<Button>("giris-gece").clicked += () =>
-            {
-                var gece = GetComponent<ButunGece>();
-                if (gece == null) return;
-                Kapat();
-                donusPaneli = null;
-                if (senaryo != null) senaryo.Durdur();
-                gece.Baslat();
-            };
-            kok.Q<Button>("giris-oyun").clicked += () =>
-            {
-                var oyun = GetComponent<OyunModu>();
-                if (oyun == null) return;
-                Kapat();
-                donusPaneli = null;
-                if (senaryo != null) senaryo.Durdur();
-                oyun.Ac();
-            };
+            kok.Q<Button>("giris-oyunlar").clicked += () => { OyunKartlariniKur(); SagPanel(oyunPaneli); };
+            kok.Q<Button>("puan-kapat").clicked += TabloyuKapat;
+            kok.Q<Button>("puan-temizle").clicked += TabloyuTemizle;
             kok.Q<Button>("giris-cikis").clicked += Cikis;
+            // Her ekranda çıkış: sol alttaki düğme ve Esc önce onay sorar (sunumda yanlışlıkla kapanmasın)
+            cikisOnay = kok.Q("cikis-onay");
+            var cikisDugmesi = kok.Q<Button>("cikis-dugmesi");
+            if (cikisDugmesi != null) cikisDugmesi.clicked += () => CikisOnayi(true);
+            kok.Q<Button>("cikis-evet").clicked += Cikis;
+            kok.Q<Button>("cikis-hayir").clicked += () => CikisOnayi(false);
             foreach (var ad in new[] { "menu", "menu-kucuk" })
             {
                 var menuDugmesi = kok.Q<Button>(ad);
@@ -116,6 +110,112 @@ namespace AkilliAydinlatma
                 kart.Add(bilgi);
                 kap.Add(kart);
             }
+
+            // Bütün gece (ayrı mod, ButunGece.cs) senaryoların sonunda
+            if (GetComponent<ButunGece>() != null)
+                kap.Add(Kart("Bütün gece",
+                             "Akşam 10'dan sabah 6'ya bütün bir gece hızlandırılmış geçer. Sonunda akıllı sistemin " +
+                             "ne kadar enerji ve para tasarruf ettiği gösterilir.",
+                             "8 saat · yaklaşık 2 dakika", ButunGeceyiBaslat));
+        }
+
+        // Oyun kartları: her açılışta yeniden kurulur (yıldızlar ve en iyi puan güncel görünsün)
+        void OyunKartlariniKur()
+        {
+            if (oyunKartlari == null) return;
+            oyunKartlari.Clear();
+            if (GetComponent<OyunModu>() != null)
+            {
+                int yildiz = 0;
+                foreach (var s in OyunHesabi.Seviyeler) yildiz += OyunIlerleme.Yildiz(s.No);
+                oyunKartlari.Add(Kart("Lamba Ustası",
+                    "Sokak lambalarını siz yönetin! Yayalar ve arabalar karanlıkta kalmasın ama elektrik de boşa " +
+                    "gitmesin. Her seviyede LUMA ile yarışırsınız.",
+                    $"{OyunHesabi.Seviyeler.Length} seviye · toplanan yıldız: {yildiz} / {OyunHesabi.Seviyeler.Length * 3}",
+                    () => OyunuBaslat(GetComponent<OyunModu>().Ac)));
+            }
+            if (GetComponent<TahminModu>() != null)
+            {
+                int enIyi = TahminModu.EnIyiPuan;
+                oyunKartlari.Add(Kart("Tahmin Et!",
+                    "LUMA yolu bir an dondurur ve sorar: Lambalar şimdi ne yapar? Siz tahmin edin, lambalar doğru " +
+                    "cevabı göstersin.",
+                    enIyi > 0 ? $"{TahminHesabi.SoruSayisi} soru · en iyi puanınız: {enIyi}" : $"{TahminHesabi.SoruSayisi} soru",
+                    () => OyunuBaslat(GetComponent<TahminModu>().Ac)));
+            }
+            int kayit = PuanTablosu.Oku(PuanTablosu.Tahmin).Count + PuanTablosu.Oku(PuanTablosu.Lamba).Count;
+            oyunKartlari.Add(Kart("Puan tablosu",
+                "İki oyunun en iyi 10 skoru. Bakalım en çok puanı kim toplamış?",
+                kayit > 0 ? $"{kayit} kayıt" : "Henüz kayıt yok", TabloyuAc));
+        }
+
+        // Puan tablosu: iki oyunun sütunu yan yana (Arayuz.uxml'deki "puan-tablosu" kaplaması)
+        void TabloyuAc()
+        {
+            var kaplama = kok.Q("puan-tablosu");
+            var sutunlar = kok.Q("puan-sutunlar");
+            if (kaplama == null || sutunlar == null) return;
+            sutunlar.Clear();
+            sutunlar.Add(PuanTablosu.TabloSutunu(PuanTablosu.Tahmin));
+            sutunlar.Add(PuanTablosu.TabloSutunu(PuanTablosu.Lamba));
+            var temizle = kok.Q<Button>("puan-temizle");
+            temizle.text = "Tabloyu temizle";
+            temizle.RemoveFromClassList("uyari");
+            kaplama.BringToFront(); // UXML'de menüden önce geliyor; menünün üstünde çizilsin
+            kaplama.RemoveFromClassList("gizli");
+        }
+
+        void TabloyuKapat()
+        {
+            kok.Q("puan-tablosu")?.AddToClassList("gizli");
+            OyunKartlariniKur();
+        }
+
+        // İlk tıklama onay ister, ikincisi iki tabloyu da siler
+        void TabloyuTemizle()
+        {
+            var temizle = kok.Q<Button>("puan-temizle");
+            if (!temizle.ClassListContains("uyari"))
+            {
+                temizle.text = "Emin misiniz? Bir daha tıklayın";
+                temizle.AddToClassList("uyari");
+                return;
+            }
+            PuanTablosu.Temizle(PuanTablosu.Tahmin);
+            PuanTablosu.Temizle(PuanTablosu.Lamba);
+            TabloyuAc();
+        }
+
+        static Button Kart(string baslik, string aciklama, string bilgi, System.Action tiklaninca)
+        {
+            var kart = new Button(tiklaninca) { text = "" };
+            kart.AddToClassList("kart");
+            foreach (var (metin, sinif) in new[] { (baslik, "kart-baslik"), (aciklama, "kart-aciklama"), (bilgi, "kart-bilgi") })
+            {
+                var l = new Label(metin);
+                l.AddToClassList(sinif);
+                kart.Add(l);
+            }
+            return kart;
+        }
+
+        // Oyundan menüye dönülünce oyun kartları açık gelir
+        void OyunuBaslat(System.Action ac)
+        {
+            Kapat();
+            donusPaneli = oyunPaneli;
+            if (senaryo != null) senaryo.Durdur();
+            ac();
+        }
+
+        void ButunGeceyiBaslat()
+        {
+            var gece = GetComponent<ButunGece>();
+            if (gece == null) return;
+            Kapat();
+            donusPaneli = senaryoPaneli;
+            if (senaryo != null) senaryo.Durdur();
+            gece.Baslat();
         }
 
         // ---- Aç / kapat ----
@@ -166,6 +266,8 @@ namespace AkilliAydinlatma
         {
             senaryoPaneli?.EnableInClassList("gizli", acilacak != senaryoPaneli);
             hakkindaPaneli?.EnableInClassList("gizli", acilacak != hakkindaPaneli);
+            oyunPaneli?.EnableInClassList("gizli", acilacak != oyunPaneli);
+            if (acilacak == oyunPaneli) OyunKartlariniKur();
         }
 
         void ArkaPlanTrafigi()
@@ -204,6 +306,48 @@ namespace AkilliAydinlatma
             turMenuden = true;
             tur.Baslat();
             if (!tur.Oynuyor) { turMenuden = false; Ac(); } // klip boşsa menüde kal
+        }
+
+        VisualElement cikisOnay;
+        bool cikisIcinDuraklatildi;
+
+        public static bool CikisOnayiAcik { get; private set; }
+
+        void CikisOnayi(bool goster)
+        {
+            if (cikisOnay == null) return;
+            CikisOnayiAcik = goster;
+            cikisOnay.EnableInClassList("gizli", !goster);
+            if (goster)
+            {
+                cikisOnay.BringToFront();
+                if (sim != null && !sim.Paused)
+                {
+                    sim.SetPaused(true);
+                    cikisIcinDuraklatildi = true;
+                }
+            }
+            else if (cikisIcinDuraklatildi)
+            {
+                cikisIcinDuraklatildi = false;
+                if (sim != null) sim.SetPaused(false);
+            }
+        }
+
+        void OnDisable() => CikisOnayiAcik = false;
+
+        void Update()
+        {
+            var k = Keyboard.current;
+            if (k == null || !k.escapeKey.wasPressedThisFrame) return;
+            if (CikisOnayiAcik) { CikisOnayi(false); return; }
+            var puanTablosu = kok?.Q("puan-tablosu");
+            if (puanTablosu != null && !puanTablosu.ClassListContains("gizli"))
+            {
+                TabloyuKapat();
+                return;
+            }
+            if (cikisOnay != null) CikisOnayi(true);
         }
 
         void Cikis()

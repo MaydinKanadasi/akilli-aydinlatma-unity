@@ -28,6 +28,7 @@ namespace AkilliAydinlatma
         float donusZamani, mutluBitis, isikTemel;
         Vector3 agizTemel;
         bool hazir;
+        bool kenarda; // oyun sırasında yolun kenarında bekler (yolu kapatmasın)
         float agizAcikligi;
 
         public Durum Hal { get; private set; }
@@ -78,11 +79,31 @@ namespace AkilliAydinlatma
             donusZamani = Time.time + YoldaBekleme;
         }
 
+        // Oyunda LUMA ekranın orta üstüne (yolun yukarısına) uçar: yolu ve lambaları kapatmaz, balonu da onu
+        // izlediği için orta üstte kalır. Konum ana kameradan hesaplanır (ekran oranı değişse de aynı yer). Yere düşen
+        // ışığı oyunda kapalı: oyuncunun yakmadığı bir yeri aydınlatmasın.
+        public static readonly Vector3 OyunEkranKonumu = new Vector3(0.5f, 0.64f, 42f); // viewport x, y, uzaklık (m)
+
+        public void KenaraCekil(bool cekil)
+        {
+            Hazirla();
+            kenarda = cekil;
+            var kamera = Camera.main;
+            hedef = cekil && kamera != null ? kamera.ViewportToWorldPoint(OyunEkranKonumu) : evKonumu;
+            if (isik != null) isik.enabled = !cekil;
+        }
+
         void Update()
         {
             if (!hazir) return;
 
-            if (hedef != evKonumu && Time.time > donusZamani) hedef = evKonumu;
+            if (kenarda)
+            {
+                // Her kare yeniden: oyun açılırken ana kamera bir an kapalı olabilir (menünün tur kamerası)
+                var kamera = Camera.main;
+                if (kamera != null) hedef = kamera.ViewportToWorldPoint(OyunEkranKonumu);
+            }
+            else if (hedef != evKonumu && Time.time > donusZamani) hedef = evKonumu;
             transform.position = Vector3.SmoothDamp(transform.position, hedef, ref hiz, UcusYumusakligi);
 
             if (Hal == Durum.Mutlu && Time.time > mutluBitis) Hal = Durum.Bekliyor;

@@ -122,7 +122,7 @@ public static class CevreKurucu
                      (AracKlasoru, new[] { "sedan", "hatchback-sports", "suv", "taxi", "van", "police" }),
                      (BanliyoKlasoru, new[] { "building-type-a", "building-type-b", "building-type-c", "building-type-d", "building-type-e",
                                               "building-type-f", "building-type-g", "building-type-h", "building-type-k", "building-type-l",
-                                              "tree-large", "tree-small", "planter", "fence-low", "fence-1x4" }),
+                                              "tree-large", "tree-small", "planter", "fence-1x4" }),
                  })
             foreach (var ad in adlar)
             {

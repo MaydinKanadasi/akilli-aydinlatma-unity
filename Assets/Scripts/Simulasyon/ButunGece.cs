@@ -62,6 +62,7 @@ namespace AkilliAydinlatma
             sim.SetPaused(false);
             sim.SetTimeScale(1);
             sim.DisCarpan = Hiz;
+            sim.OtomatikIlerle = false; // alt adımları varış zamanlarıyla eşzamanlı biz süreriz
             baslangic = sim.SimTimeSec;
             Calisiyor = true;
             ozetEkrani.AddToClassList("gizli");
@@ -73,18 +74,14 @@ namespace AkilliAydinlatma
 
         void Update()
         {
-            if (!Calisiyor) return;
-            VarislariGonder();
-            SaatleriKaydet();
-            double kalan = GeceHesabi.GeceSuresiSn - Gecen;
-            if (kalan <= 1e-6)
+            if (!Calisiyor || sim.Paused) return;
+            double hedef = System.Math.Min(GeceHesabi.GeceSuresiSn, Gecen + Time.deltaTime * sim.TimeScale * Hiz);
+            Ilerlet(hedef);
+            if (GeceHesabi.GeceSuresiSn - Gecen <= 1e-6)
             {
                 Bitir();
                 return;
             }
-            // Bu karenin adımı gecenin sonunu aşmasın (simülasyon bu betikten sonra ilerler)
-            double kareAdimi = Time.deltaTime * sim.TimeScale * Hiz;
-            sim.DisCarpan = kareAdimi > kalan && Time.deltaTime > 0 ? kalan / (Time.deltaTime * sim.TimeScale) : Hiz;
 
             saat.text = GeceHesabi.Saat(Gecen);
             ilerlemeDolgu.style.width = Length.Percent((float)(Gecen / GeceHesabi.GeceSuresiSn * 100));
@@ -92,10 +89,31 @@ namespace AkilliAydinlatma
             durum.text = $"{gonderilenArac} araç, {gonderilenYaya} yaya geçti · tasarruf {tasarruf}";
         }
 
+        // Canlı oynatma ve "Sonuca atla" aynı adım döngüsünü kullanır: her varış tam saniyesinde yola girer,
+        // böylece izlemekle atlamak birebir aynı enerji sonucunu üretir.
+        void Ilerlet(double hedefGecen)
+        {
+            while (Gecen < hedefGecen - 1e-9)
+            {
+                VarislariGonder();
+                SaatleriKaydet();
+                double kalan = hedefGecen - Gecen;
+                double adim = System.Math.Min(1.0, kalan);
+                if (siradaki < plan.Count)
+                {
+                    double sonrakiVaris = plan[siradaki].ZamanSn - Gecen;
+                    if (sonrakiVaris > 1e-9) adim = System.Math.Min(adim, sonrakiVaris);
+                }
+                sim.Advance(adim);
+            }
+            VarislariGonder();
+            SaatleriKaydet();
+        }
+
         // Zamanı gelen varışlar; yolda aynı türden 6 nesne varsa sıradaki bir sonraki karede denenir
         void VarislariGonder()
         {
-            while (siradaki < plan.Count && plan[siradaki].ZamanSn <= Gecen)
+            while (siradaki < plan.Count && plan[siradaki].ZamanSn <= Gecen + 1e-9)
             {
                 double hiz = plan[siradaki].HizKmh;
                 if (!sim.Spawn(hiz)) break;
@@ -115,37 +133,33 @@ namespace AkilliAydinlatma
             }
         }
 
-        // Kalan geceyi 1 sn'lik adımlarla hemen hesaplar (görüntü atlanır)
+        // Kalan geceyi aynı adım döngüsüyle tek karede hesaplar (görüntü atlanır)
         void SonucaAtla()
         {
             if (!Calisiyor) return;
-            sim.DisCarpan = 1;
-            while (Gecen < GeceHesabi.GeceSuresiSn - 1e-6)
-            {
-                VarislariGonder();
-                SaatleriKaydet();
-                double adim = System.Math.Min(1.0, GeceHesabi.GeceSuresiSn - Gecen);
-                if (siradaki < plan.Count) adim = System.Math.Max(1e-3, System.Math.Min(adim, plan[siradaki].ZamanSn - Gecen));
-                sim.Advance(adim);
-            }
-            SaatleriKaydet();
+            Ilerlet(GeceHesabi.GeceSuresiSn);
             Bitir();
         }
 
         void Bitir()
         {
             Calisiyor = false;
+            sim.OtomatikIlerle = true;
             sim.DisCarpan = 1;
             sim.SetTimeScale(5);
             SaatleriKaydet();
             panel.AddToClassList("gizli");
             OzetiGoster();
+            sim.YoluTemizle();
+            sim.SetPaused(true);
         }
 
         void MenuyeDon()
         {
             Calisiyor = false;
+            sim.OtomatikIlerle = true;
             sim.DisCarpan = 1;
+            sim.SetPaused(false);
             LumaSes.Sustur();
             panel.AddToClassList("gizli");
             ozetEkrani.AddToClassList("gizli");
