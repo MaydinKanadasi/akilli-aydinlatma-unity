@@ -108,6 +108,15 @@ namespace AkilliAydinlatma
             }
         }
 
+        void OnDestroy()
+        {
+            if (calisanGokyuzu == null) return;
+            if (RenderSettings.skybox == calisanGokyuzu) RenderSettings.skybox = gokyuzu;
+            if (Application.isPlaying) Destroy(calisanGokyuzu);
+            else DestroyImmediate(calisanGokyuzu);
+            calisanGokyuzu = null;
+        }
+
         // SahneKurucu gökyüzü malzemesini ve ışığı gece değerleriyle kaydeder (editörde sahne gece görünür)
         public static void GeceDegerleriniYaz(Material gokyuzu, Light gokIsigi)
         {

@@ -309,19 +309,45 @@ namespace AkilliAydinlatma
         }
 
         VisualElement cikisOnay;
+        bool cikisIcinDuraklatildi;
+
+        public static bool CikisOnayiAcik { get; private set; }
 
         void CikisOnayi(bool goster)
         {
             if (cikisOnay == null) return;
+            CikisOnayiAcik = goster;
             cikisOnay.EnableInClassList("gizli", !goster);
-            if (goster) cikisOnay.BringToFront();
+            if (goster)
+            {
+                cikisOnay.BringToFront();
+                if (sim != null && !sim.Paused)
+                {
+                    sim.SetPaused(true);
+                    cikisIcinDuraklatildi = true;
+                }
+            }
+            else if (cikisIcinDuraklatildi)
+            {
+                cikisIcinDuraklatildi = false;
+                if (sim != null) sim.SetPaused(false);
+            }
         }
+
+        void OnDisable() => CikisOnayiAcik = false;
 
         void Update()
         {
             var k = Keyboard.current;
-            if (k != null && k.escapeKey.wasPressedThisFrame && cikisOnay != null)
-                CikisOnayi(cikisOnay.ClassListContains("gizli")); // Esc: aç / kapat
+            if (k == null || !k.escapeKey.wasPressedThisFrame) return;
+            if (CikisOnayiAcik) { CikisOnayi(false); return; }
+            var puanTablosu = kok?.Q("puan-tablosu");
+            if (puanTablosu != null && !puanTablosu.ClassListContains("gizli"))
+            {
+                TabloyuKapat();
+                return;
+            }
+            if (cikisOnay != null) CikisOnayi(true);
         }
 
         void Cikis()

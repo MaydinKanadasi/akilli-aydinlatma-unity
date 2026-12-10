@@ -106,30 +106,43 @@ public static class SahneOnizleme
         // URP, hedef dokunun biçimiyle çizer: 8 bitlik (LDR) hedefte HDR kaybolur, emission 1'de kesilir ve
         // bloom çalışmaz. Play'deki gibi olması için HDR (half float, doğrusal) dokuya çizip sRGB'ye çeviriyoruz.
         var rt = new RenderTexture(Genislik, Yukseklik, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
-        kamera.targetTexture = rt;
-        kamera.Render();
-        kamera.Render();
-        RenderTexture.active = rt;
-        var hdr = new Texture2D(Genislik, Yukseklik, TextureFormat.RGBAHalf, false, true);
-        hdr.ReadPixels(new Rect(0, 0, Genislik, Yukseklik), 0, 0);
-        kamera.targetTexture = null;
-        RenderTexture.active = null;
-
-        var pikseller = hdr.GetPixels();
-        for (int i = 0; i < pikseller.Length; i++)
+        Texture2D hdr = null, tex = null;
+        try
         {
-            var c = pikseller[i];
-            pikseller[i] = new Color(Mathf.LinearToGammaSpace(Mathf.Clamp01(c.r)),
-                                     Mathf.LinearToGammaSpace(Mathf.Clamp01(c.g)),
-                                     Mathf.LinearToGammaSpace(Mathf.Clamp01(c.b)), 1f);
-        }
-        var tex = new Texture2D(Genislik, Yukseklik, TextureFormat.RGB24, false);
-        tex.SetPixels(pikseller);
-        tex.Apply();
+            kamera.targetTexture = rt;
+            kamera.Render();
+            kamera.Render();
+            RenderTexture.active = rt;
+            hdr = new Texture2D(Genislik, Yukseklik, TextureFormat.RGBAHalf, false, true);
+            hdr.ReadPixels(new Rect(0, 0, Genislik, Yukseklik), 0, 0);
+            kamera.targetTexture = null;
+            RenderTexture.active = null;
 
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(cikti)));
-        File.WriteAllBytes(cikti, tex.EncodeToPNG());
-        Debug.Log($"[SahneOnizleme] Görüntü yazıldı: {cikti}");
+            var pikseller = hdr.GetPixels();
+            for (int i = 0; i < pikseller.Length; i++)
+            {
+                var c = pikseller[i];
+                pikseller[i] = new Color(Mathf.LinearToGammaSpace(Mathf.Clamp01(c.r)),
+                                         Mathf.LinearToGammaSpace(Mathf.Clamp01(c.g)),
+                                         Mathf.LinearToGammaSpace(Mathf.Clamp01(c.b)), 1f);
+            }
+            tex = new Texture2D(Genislik, Yukseklik, TextureFormat.RGB24, false);
+            tex.SetPixels(pikseller);
+            tex.Apply();
+
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(cikti)));
+            File.WriteAllBytes(cikti, tex.EncodeToPNG());
+            Debug.Log($"[SahneOnizleme] Görüntü yazıldı: {cikti}");
+        }
+        finally
+        {
+            kamera.targetTexture = null;
+            RenderTexture.active = null;
+            rt.Release();
+            UnityEngine.Object.DestroyImmediate(rt);
+            if (hdr != null) UnityEngine.Object.DestroyImmediate(hdr);
+            if (tex != null) UnityEngine.Object.DestroyImmediate(tex);
+        }
     }
 
     // Sol bacak önde, sağ bacak arkada; kollar ters yönde (Rotation.x, eksi = öne)

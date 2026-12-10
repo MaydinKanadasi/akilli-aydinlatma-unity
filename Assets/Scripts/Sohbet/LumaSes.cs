@@ -1,12 +1,10 @@
 using System;
 using System.Collections;
-using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using UnityEngine;
 using UnityEngine.Networking;
-using Debug = UnityEngine.Debug;
 
 namespace AkilliAydinlatma
 {
@@ -25,12 +23,7 @@ namespace AkilliAydinlatma
         const int OrnekHizi = 22050;
         const string AcikAnahtari = "LumaSesAcik";
 
-        // Yedek: macOS konuşma motoru
-        public const string YedekSes = "Yelda";
-        const int YedekHiz = 190;
-
         static LumaSesKaynagi kaynak; // sahnede gizli nesne: AudioSource + coroutine'ler
-        static Process surec;         // yedek ses süreci
         static int istekNo;           // yeni Konus/Sustur önceki isteğin cevabını geçersiz kılar
         static bool istekte;          // /api/tts cevabı bekleniyor
         static readonly float[] olcum = new float[256];
@@ -38,40 +31,25 @@ namespace AkilliAydinlatma
         public static bool Acik
         {
             get => PlayerPrefs.GetInt(AcikAnahtari, 1) == 1;
-            set { PlayerPrefs.SetInt(AcikAnahtari, value ? 1 : 0); if (!value) Sustur(); }
+            set { PlayerPrefs.SetInt(AcikAnahtari, value ? 1 : 0); PlayerPrefs.Save(); if (!value) Sustur(); }
         }
-
-        static bool YedekVar =>
-#if UNITY_EDITOR_OSX || UNITY_STANDALONE_OSX
-            File.Exists("/usr/bin/say");
-#else
-            false;
-#endif
 
         // Ses düğmesi her platformda (ElevenLabs internetle her yerde çalışır)
         public static bool Destekleniyor => true;
 
         static bool KaynakCaliyor => kaynak != null && kaynak.Ses != null && kaynak.Ses.isPlaying;
 
-        public static bool Konusuyor
-        {
-            get
-            {
-                if (KaynakCaliyor) return true;
-                try { return surec != null && !surec.HasExited; }
-                catch (InvalidOperationException) { return false; }
-            }
-        }
+        public static bool Konusuyor => KaynakCaliyor;
 
         // Konuşuyor ya da sesi sunucudan bekliyor: başka cümle başlatılmasın (senaryo anlatımı)
         public static bool Mesgul => istekte || Konusuyor;
 
-        // Anlık ses şiddeti (0–1): ağız hareketi için. Yedek seste ölçülemez: -1 (sabit ritimle oynatılır).
+        // Anlık ses şiddeti (0–1): ağız hareketi için
         public static float Seviye
         {
             get
             {
-                if (!KaynakCaliyor) return Konusuyor ? -1f : 0f;
+                if (!KaynakCaliyor) return 0f;
                 kaynak.Ses.GetOutputData(olcum, 0);
                 float toplam = 0f;
                 foreach (float o in olcum) toplam += o * o;
@@ -83,7 +61,7 @@ namespace AkilliAydinlatma
         {
             Sustur();
             if (!Acik || string.IsNullOrWhiteSpace(metin)) return;
-            metin = metin.Trim();
+            metin = TurkceOkunus.Cevir(metin);
             int no = istekNo;
             var k = KaynakHazirla();
 
@@ -105,14 +83,17 @@ namespace AkilliAydinlatma
         {
             istekNo++;
             istekte = false;
-            if (KaynakCaliyor) kaynak.Ses.Stop();
-            try
+            if (kaynak != null && kaynak.Ses != null)
             {
-                if (surec != null && !surec.HasExited) surec.Kill();
+                if (kaynak.Ses.isPlaying) kaynak.Ses.Stop();
+                if (kaynak.Ses.clip != null)
+                {
+                    var eski = kaynak.Ses.clip;
+                    kaynak.Ses.clip = null;
+                    if (Application.isPlaying) UnityEngine.Object.Destroy(eski);
+                    else UnityEngine.Object.DestroyImmediate(eski);
+                }
             }
-            catch (InvalidOperationException) { /* süreç zaten bitmiş */ }
-            surec?.Dispose();
-            surec = null;
         }
 
         // ---- İstek sınırı ----
@@ -161,7 +142,11 @@ namespace AkilliAydinlatma
             if (!Acik || cumleler == null) return;
             var liste = new System.Collections.Generic.List<string>();
             foreach (var c in cumleler)
-                if (!string.IsNullOrWhiteSpace(c) && !liste.Contains(c.Trim())) liste.Add(c.Trim());
+            {
+                if (string.IsNullOrWhiteSpace(c)) continue;
+                string okunus = TurkceOkunus.Cevir(c);
+                if (!liste.Contains(okunus)) liste.Add(okunus);
+            }
             KaynakHazirla().StartCoroutine(OnceIndirAdimlari(liste, onIndirmeNo));
         }
 
@@ -278,30 +263,6 @@ namespace AkilliAydinlatma
                 }
             }
             return sb.Append('"').ToString();
-        }
-
-        // ---- Yedek: macOS say ----
-
-        static void YedekKonus(string metin)
-        {
-            if (!YedekVar) return;
-            try
-            {
-                string dosya = Path.Combine(Application.temporaryCachePath, "luma_ses.txt");
-                File.WriteAllText(dosya, metin, new UTF8Encoding(false));
-                surec = Process.Start(new ProcessStartInfo
-                {
-                    FileName = "/usr/bin/say",
-                    Arguments = $"-v {YedekSes} -r {YedekHiz} -f \"{dosya}\"",
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                });
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning($"[LumaSes] Yedek ses başlatılamadı: {e.Message}");
-                surec = null;
-            }
         }
 
         // ---- Sahnedeki gizli nesne ----

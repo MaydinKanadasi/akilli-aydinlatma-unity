@@ -88,5 +88,21 @@ namespace AkilliAydinlatma.Tests
             }
             finally { Object.DestroyImmediate(sim.gameObject); }
         }
+
+        [Test]
+        public void EylemleriUygula_HavuzDoluysaGonderildiYazmaz()
+        {
+            var sim = new GameObject("TestSim").AddComponent<SimulasyonYoneticisi>();
+            try
+            {
+                for (int i = 0; i < 6; i++) Assert.IsTrue(sim.Spawn(50));
+                var c = SohbetIstemcisi.CevabiCoz("{\"reply\":\"Tamam.\",\"actions\":[{\"name\":\"spawn_object\",\"args\":{\"speedKmh\":70}}]}");
+                var etiketler = SohbetIstemcisi.EylemleriUygula(c.actions, sim, out bool nesneGonderildi);
+                Assert.IsFalse(nesneGonderildi);
+                Assert.AreEqual(0, etiketler.Count);
+                Assert.AreEqual(6, sim.NesneSayisi);
+            }
+            finally { Object.DestroyImmediate(sim.gameObject); }
+        }
     }
 }

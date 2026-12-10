@@ -97,9 +97,21 @@ namespace AkilliAydinlatma
             GorunumuGuncelle();
         }
 
+        public const double MinHizKmh = 1;
+        public const double MaksHizKmh = 200;
+
+        public static double HiziSinirla(double speedKmh) =>
+            double.IsFinite(speedKmh) ? System.Math.Clamp(speedKmh, MinHizKmh, MaksHizKmh) : MinHizKmh;
+
+        // Enerji sıfırlanmadan hemen önce tetiklenir (senaryo özeti / geçiş bildirimi birikimi korusun)
+        public event System.Action EnerjiSifirlanacak;
+
         // Ek hız çarpanı ("Bütün gece" modu 240 kat hızlandırır; arayüzdeki 1x/5x/10x'ten ayrı). Büyük adımlar
         // 1 sn'lik parçalara bölünür: takip mesafesi ve enerji toplamı doğru kalsın.
         public double DisCarpan { get; set; } = 1;
+
+        // false iken Update() Advance() çağırmaz (ButunGece alt adımları kendi varış zamanlarına göre sürer)
+        public bool OtomatikIlerle { get; set; } = true;
 
         // Oyun modu ("Sen mi akıllı sistem mi?"): doluyken lambalar akıllı sistemi değil oyuncuyu gösterir.
         // Enerji sayaçları (SmartWh) yine akıllı sistemi ölçer; oyunun kendi ölçümü OyunModu'nda.
@@ -107,7 +119,7 @@ namespace AkilliAydinlatma
 
         void Update()
         {
-            if (!Paused)
+            if (!Paused && OtomatikIlerle)
             {
                 double dt = Time.deltaTime * TimeScale * DisCarpan;
                 while (dt > 1e-9)
@@ -133,6 +145,7 @@ namespace AkilliAydinlatma
         // Aynı türden model kalmadıysa (havuz dolu) gönderilmez; false döner.
         public bool Spawn(double speedKmh)
         {
+            speedKmh = HiziSinirla(speedKmh);
             var tur = KontrolMantigi.ClassifyBySpeed(speedKmh);
             var kullanilan = new bool[HavuzBoyu(tur)];
             double konum = 0;
@@ -156,6 +169,7 @@ namespace AkilliAydinlatma
         // Belirli bir konuma nesne koyar ("Tahmin Et!" sahneleri; takip mesafesine bakılmaz). Havuz doluysa false.
         public bool Yerlestir(double speedKmh, double position)
         {
+            speedKmh = HiziSinirla(speedKmh);
             var tur = KontrolMantigi.ClassifyBySpeed(speedKmh);
             var kullanilan = new bool[HavuzBoyu(tur)];
             foreach (var n in nesneler)
@@ -171,6 +185,7 @@ namespace AkilliAydinlatma
         public void SetObjectSpeed(double speedKmh)
         {
             if (nesneler.Count == 0) return;
+            speedKmh = HiziSinirla(speedKmh);
             var son = nesneler[nesneler.Count - 1];
             var tur = KontrolMantigi.ClassifyBySpeed(speedKmh);
             if (tur != son.Durum.Type)
@@ -185,10 +200,10 @@ namespace AkilliAydinlatma
             son.Durum = new TrackedObject(tur, speedKmh, son.Durum.Position);
         }
 
-        public void SetNight(bool isNight)
+        public void SetNight(bool isNight, bool aninda = false)
         {
             IsNight = isNight;
-            OrtamiUygula(aninda: false); // kurallar anında, görünüm yumuşak geçişle
+            OrtamiUygula(aninda); // kurallar anında; görünüm varsayılan olarak yumuşak geçişle
         }
 
         public void SetPaused(bool paused) => Paused = paused;
@@ -197,12 +212,17 @@ namespace AkilliAydinlatma
 
         public void ResetEnergy()
         {
+            EnerjiSifirlanacak?.Invoke();
             SmartWh = 0;
             NormalWh = 0;
         }
 
         // Yolu boşaltır (senaryo/oyun başlarken)
-        public void YoluTemizle() => nesneler.Clear();
+        public void YoluTemizle()
+        {
+            nesneler.Clear();
+            OlculenHizKmh = null;
+        }
 
         // ---- Simülasyon adımı (web'deki advance() ile aynı sıra) ----
 

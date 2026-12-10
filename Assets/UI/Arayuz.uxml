@@ -59,22 +59,13 @@
                     <ui:Button name="sifirla" text="Enerjiyi sıfırla" class="dugme" />
                     <ui:Label name="olculen-hiz" text="Sensörle ölçülen hız: —" class="ikincil cekmece-ara" />
                 </ui:VisualElement>
-                <!-- Hazır senaryolar (Senaryolar.cs): düğme adı "senaryo-<kimlik>" -->
-                <ui:VisualElement class="satir">
-                    <ui:Label text="Senaryo" class="etiket" />
-                    <ui:Button name="senaryo-aksam" text="Akşam trafiği" class="dugme" />
-                    <ui:Button name="senaryo-geceyarisi" text="Gece yarısı" class="dugme" />
-                    <ui:Button name="senaryo-cikis" text="Okul çıkışı" class="dugme" />
-                    <ui:Button name="senaryo-otoyol" text="Otoyol" class="dugme" />
-                    <ui:Button name="senaryo-durdur" text="Durdur" class="dugme kucuk" />
-                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
         <!-- Tek nesne bildirimi (ArayuzPaneli): elle gönderilen araç/yaya yoldan çıkınca birkaç saniye -->
         <ui:Label name="bildirim" class="bildirim gizli" picking-mode="Ignore" />
 
-        <!-- Senaryo sonu özet kartı (SenaryoOzeti.cs) -->
+        <!-- Senaryo sonu özet kartı (SenaryoAnlatici.cs) -->
         <ui:VisualElement name="senaryo-ozet" class="gece-ozet gizli">
             <ui:VisualElement class="gece-ozet-kutu">
                 <ui:Label name="senaryo-ozet-baslik" text="Senaryo bitti" class="giris-panel-baslik" />
@@ -295,7 +286,7 @@
                 <ui:Label class="giris-ara-baslik" text="Dersler" />
                 <ui:Label class="giris-metin" text="Karmaşık Mühendislik Tasarımı (MOS2-4701): sistem davranışı, sensörler, enerji tasarrufu, dijital ikiz.&#10;Bilgisayar Grafiklerinin Temelleri: elle anahtar kare animasyonları (yaya yürüyüşü, LUMA, kamera turu), ışıklandırma ve gölgelendirme (gölge, emission, bloom, gece-gündüz geçişi)." />
                 <ui:Label class="giris-ara-baslik" text="LUMA" />
-                <ui:Label class="giris-metin" text="Adını ışık birimi lümenden alan yapay zekâ asistanı. Doğal dille komut alır (gece yap, araç gönder) ve enerji tasarrufunu açıklar; cevaplarını sesli verir. Ses: ElevenLabs (elevenlabs.io), yedek ses macOS Yelda." />
+                <ui:Label class="giris-metin" text="Adını ışık birimi lümenden alan yapay zekâ asistanı. Doğal dille komut alır (gece yap, araç gönder) ve enerji tasarrufunu açıklar; cevaplarını sesli verir. Ses: ElevenLabs (elevenlabs.io)." />
             </ui:ScrollView>
         </ui:VisualElement>
 

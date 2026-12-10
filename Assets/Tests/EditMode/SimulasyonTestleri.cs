@@ -125,5 +125,36 @@ namespace AkilliAydinlatma.Tests
             sim.Advance(5);
             CollectionAssert.AreEqual(new[] { 0, 0, 0, 0, 0 }, sim.State.Lamps);
         }
+
+        [Test]
+        public void Spawn_GecersizHiziSinirlar_VeYoluTemizleSensorHiziniSifirlar()
+        {
+            sim.Spawn(0);
+            Assert.AreEqual(SimulasyonYoneticisi.MinHizKmh, sim.Nesne.Value.SpeedKmh, 1e-9);
+            sim.Spawn(-25);
+            Assert.AreEqual(SimulasyonYoneticisi.MinHizKmh, sim.Nesne.Value.SpeedKmh, 1e-9);
+            sim.Spawn(double.NaN);
+            Assert.AreEqual(SimulasyonYoneticisi.MinHizKmh, sim.Nesne.Value.SpeedKmh, 1e-9);
+            sim.Spawn(999);
+            Assert.AreEqual(SimulasyonYoneticisi.MaksHizKmh, sim.Nesne.Value.SpeedKmh, 1e-9);
+
+            sim.YoluTemizle();
+            sim.Spawn(90);
+            for (int i = 0; i < 3; i++) sim.Advance(4);
+            Assert.IsTrue(sim.OlculenHizKmh.HasValue);
+            sim.YoluTemizle();
+            Assert.IsNull(sim.OlculenHizKmh, "YoluTemizle önceki sensör hızını sıfırlamalı");
+        }
+
+        [Test]
+        public void ResetEnergy_SifirlanacakOlayiniOncedenTetikler()
+        {
+            sim.Advance(360);
+            double olayAnindaNormal = -1;
+            sim.EnerjiSifirlanacak += () => olayAnindaNormal = sim.NormalWh;
+            sim.ResetEnergy();
+            Assert.AreEqual(50, olayAnindaNormal, 1e-9, "Olay sıfırlamadan önce tetiklenmeli");
+            Assert.AreEqual(0, sim.NormalWh, 1e-9);
+        }
     }
 }

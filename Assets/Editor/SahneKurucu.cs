@@ -287,12 +287,6 @@ public static class SahneKurucu
 
     // Çoklu nesne için görünüm havuzları: her yaya/araç nesnesine bir model (SimulasyonYoneticisi atar, X'ini
     // günceller, kullanılmayanları gizler). İlk modellerin adı "Yaya" ve "Arac" (SahneOnizleme bunları arar).
-    static readonly (string ad, Color renk)[] AracRenkleri =
-    {
-        ("Arac", new Color(0.75f, 0.12f, 0.12f)), ("Arac_Mavi", new Color(0.12f, 0.3f, 0.75f)),
-        ("Arac_Beyaz", new Color(0.85f, 0.85f, 0.82f)), ("Arac_Sari", new Color(0.9f, 0.7f, 0.1f)),
-        ("Arac_Yesil", new Color(0.15f, 0.5f, 0.25f)), ("Arac_Gri", new Color(0.35f, 0.37f, 0.4f)),
-    };
     static readonly (string ad, Color renk)[] CeketRenkleri =
     {
         ("Yaya", new Color(0.95f, 0.55f, 0.15f)), ("Yaya_Mavi", new Color(0.2f, 0.45f, 0.9f)),
@@ -325,10 +319,10 @@ public static class SahneKurucu
             yayalar[i] = yaya.transform;
         }
 
-        var araclar = new Transform[AracRenkleri.Length];
+        var araclar = new Transform[AracModelleri.Length];
         for (int i = 0; i < araclar.Length; i++)
         {
-            var arac = AracKur(klasor, m, i == 0 ? "Arac" : $"Arac_{i + 1}", AracModelleri[i % AracModelleri.Length]);
+            var arac = AracKur(klasor, m, i == 0 ? "Arac" : $"Arac_{i + 1}", AracModelleri[i]);
             arac.SetActive(false);
             araclar[i] = arac.transform;
         }
@@ -565,8 +559,6 @@ public static class SahneKurucu
             ["Armatur"] = Malzeme("Armatur", new Color(0.9f, 0.85f, 0.7f), isima: ArmaturIsimasi),
             // Sensör çizgisi: emission açık ama siyah; algılayınca SensorAlani yeşile çevirir
             ["Sensor"] = Malzeme("Sensor", new Color(0.1f, 0.12f, 0.1f), isima: Color.black),
-            ["Arac"] = Malzeme("Arac", new Color(0.75f, 0.12f, 0.12f), metalik: 0.4f, puruzsuzluk: 0.6f),
-            ["AracTeker"] = Malzeme("AracTeker", new Color(0.05f, 0.05f, 0.05f), puruzsuzluk: 0.3f),
             // Far ve stop camları: emission açık; yanık/sönük AracFarlari'nda (gündüz siyah)
             ["AracFar"] = Malzeme("AracFar", new Color(0.85f, 0.85f, 0.8f), puruzsuzluk: 0.9f, isima: FarCamiIsimasi),
             ["AracStop"] = Malzeme("AracStop", new Color(0.4f, 0.03f, 0.03f), puruzsuzluk: 0.9f, isima: StopCamiIsimasi),

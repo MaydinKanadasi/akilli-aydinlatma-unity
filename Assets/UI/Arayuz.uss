@@ -24,7 +24,6 @@
 .esnek { flex-grow: 1; }
 
 .baslik-satiri { flex-direction: row; align-items: center; margin-bottom: 8px; }
-.baslik { font-size: 20px; -unity-font-style: bold; margin-right: 10px; }
 .rozet {
     background-color: #26304a;
     border-radius: 10px;
@@ -35,20 +34,6 @@
 .rozet.gece { color: #f5c542; }
 .rozet.gunduz { color: #7cc4ff; }
 .kok .ikincil { color: #8b94ab; font-size: 14px; }
-
-.sutunlar { flex-direction: row; }
-.kontroller, .durum { margin-right: 26px; }
-.kontroller { width: 580px; }
-.durum { width: 420px; }
-.enerji { width: 430px; }
-
-.kok .sutun-baslik {
-    color: #8b94ab;
-    font-size: 13px;
-    -unity-font-style: bold;
-    letter-spacing: 1px;
-    margin-bottom: 6px;
-}
 
 .satir { flex-direction: row; align-items: center; margin-bottom: 6px; }
 .etiket { margin-right: 6px; }
@@ -83,7 +68,6 @@
 .hiz-kaydirici #unity-dragger { background-color: #f5c542; border-color: #f5c542; }
 
 /* Durum: lambalar */
-.deger-metin { -unity-font-style: bold; margin-bottom: 2px; }
 .lambalar { flex-direction: row; margin-top: 8px; }
 .lamba { width: 76px; align-items: center; margin-right: 6px; }
 .kok .lamba-ad { color: #8b94ab; font-size: 13px; }
@@ -103,27 +87,9 @@
 .kok .lamba-duty { color: #8b94ab; font-size: 12px; }
 
 /* Enerji */
-.istatistikler { flex-direction: row; flex-wrap: wrap; margin-bottom: 6px; }
-.istatistik { width: 50%; margin-bottom: 4px; }
 .kok .istatistik-etiket { color: #8b94ab; font-size: 13px; }
-.istatistik-deger { font-size: 22px; -unity-font-style: bold; }
 .kok .soluk { color: #8b94ab; }
 .kok .iyi { color: #4ade80; }
-
-.cubuk-satiri { flex-direction: row; align-items: center; margin-bottom: 4px; }
-.cubuk-adi { width: 62px; font-size: 14px; }
-.cubuk {
-    flex-grow: 1;
-    height: 12px;
-    background-color: #0f1524;
-    border-radius: 6px;
-    overflow: hidden;
-    margin-right: 8px;
-}
-.cubuk-dolgu { height: 100%; width: 0; border-radius: 6px; }
-.cubuk-dolgu.normal { background-color: #8b94ab; }
-.cubuk-dolgu.akilli { background-color: #4ade80; }
-.cubuk-deger { width: 96px; -unity-text-align: middle-right; font-size: 14px; }
 
 /* LUMA'ya yazma alanı: sağ altta, yolun altındaki boş zeminde; geçmiş açılınca yukarı doğru büyür */
 .sohbet {
@@ -148,7 +114,6 @@
 .balon.asistan { align-self: flex-start; background-color: #26304a; }
 .balon.kullanici { align-self: flex-end; background-color: #3a4a2a; }
 .balon-metin { white-space: normal; font-size: 15px; }
-.kok .balon.dusunuyor .balon-metin { color: #8b94ab; -unity-font-style: italic; }
 .kok .balon.hata .balon-metin { color: #ff8a80; }
 .etiketler { flex-direction: row; flex-wrap: wrap; margin-top: 4px; }
 .kok .eylem-etiketi {
@@ -163,42 +128,71 @@
 .sohbet-metin { flex-grow: 1; margin: 0 6px 0 0; }
 .sohbet-metin #unity-text-input {
     background-color: #0f1524;
+    border-width: 1px;
     border-color: #34405e;
     border-radius: 6px;
     color: #e6e9f2;
     font-size: 15px;
     height: 32px;
     padding: 0 8px;
+    --unity-cursor-color: #f5c542;
+    --unity-selection-color: rgba(245, 197, 66, 0.35);
 }
-.sohbet-ac { position: absolute; right: 14px; bottom: 14px; margin: 0; }
-
-/* LUMA'nın konuşma balonu: sol alt köşesi LUMA'nın başının üstünde (SohbetPaneli left/top'u ayarlar) */
-.luma-balon {
-    position: absolute;
-    max-width: 460px;
-    min-width: 120px;
-    translate: -40px -100%;
-    background-color: rgba(250, 246, 235, 0.97);
+.sohbet-metin:hover #unity-text-input {
+    background-color: #131c30;
+    border-color: #5b6d96;
+}
+.sohbet-metin.odakli #unity-text-input,
+.sohbet-metin:focus #unity-text-input {
+    background-color: #18233d;
     border-width: 2px;
     border-color: #f5c542;
-    border-radius: 14px;
+    color: #ffffff;
+    padding: 0 7px;
+}
+.sohbet-metin .unity-text-element--placeholder { color: #7c87a3; }
+.sohbet-ac { position: absolute; right: 14px; bottom: 14px; margin: 0; }
+
+/* LUMA'nın konuşma balonu:
+   - Oyunlarda (oyun-modu / tahmin-modu): LUMA'nın başının üstünde (SohbetPaneli left/top ayarlar).
+   - Serbest mod ve senaryolarda (.sabit): sağ altta sohbet kutusunun hemen üstünde; yolu ve lambaları kapatmaz. */
+.luma-balon {
+    position: absolute;
+    max-width: 440px;
+    min-width: 140px;
+    translate: -40px -100%;
+    background-color: rgba(15, 21, 36, 0.93);
+    border-width: 1px;
+    border-color: #f5c542;
+    border-radius: 12px;
     padding: 8px 14px 10px 14px;
 }
-.kok .luma-balon-ad { color: #b07d00; font-size: 12px; -unity-font-style: bold; letter-spacing: 1px; }
-.kok .luma-balon-metin { color: #1b2233; font-size: 18px; white-space: normal; }
-.kok .luma-balon.hata .luma-balon-metin { color: #b3261e; }
+.kok .luma-balon-ad { color: #f5c542; font-size: 12px; -unity-font-style: bold; letter-spacing: 1px; margin-bottom: 2px; }
+.kok .luma-balon-metin { color: #e6e9f2; font-size: 16px; white-space: normal; }
+.kok .luma-balon.hata .luma-balon-metin { color: #ff8a80; }
 .luma-balon-kuyruk {
     position: absolute;
     left: 30px;
-    bottom: -9px;
-    width: 16px;
-    height: 16px;
-    background-color: rgba(250, 246, 235, 0.97);
-    border-right-width: 2px;
-    border-bottom-width: 2px;
+    bottom: -8px;
+    width: 14px;
+    height: 14px;
+    background-color: rgba(15, 21, 36, 0.93);
+    border-right-width: 1px;
+    border-bottom-width: 1px;
     border-color: #f5c542;
     rotate: 45deg;
 }
+.luma-balon.sabit {
+    left: auto;
+    top: auto;
+    right: 14px;
+    bottom: 114px;
+    width: 520px;
+    max-width: 520px;
+    translate: 0 0;
+}
+.luma-balon.sabit.kucuk-sohbet { bottom: 54px; }
+.luma-balon.sabit .luma-balon-kuyruk { display: none; }
 
 /* Kamera turu: kökte "tur-modu" sınıfı varken arayüz gizlenir, yalnızca "Turu atla" görünür */
 .tur-atla { position: absolute; right: 14px; bottom: 14px; margin: 0; display: none; }
@@ -301,7 +295,6 @@
 
 /* Oyun: simülasyon arayüzü gizlenir; üstte süre ve 5 lamba düğmesi, sonra sonuç tablosu */
 .oyun-modu #panel, .oyun-modu #goster, .oyun-modu #menu-kucuk, .oyun-modu #sohbet, .oyun-modu #sohbet-ac { display: none; }
-.oyun-lambalar { justify-content: center; margin: 4px 0 8px 0; }
 .oyun-lamba { width: 64px; height: 56px; font-size: 24px; -unity-font-style: bold; margin: 0 6px; background-color: #0f1524; }
 .oyun-lamba.acik { background-color: #f5c542; border-color: #ffe08a; color: #1a1a1a; }
 .oyun-satir { flex-direction: row; padding: 6px 0; border-bottom-width: 1px; border-color: #1d2740; }
@@ -415,6 +408,10 @@
 .ad-alani { flex-grow: 1; margin: 0 8px 0 0; height: 38px; }
 .ad-alani > .unity-text-field__input, .ad-alani .unity-base-text-field__input {
     background-color: #0f1524; border-color: #3a4766; border-radius: 8px; color: #ffffff; font-size: 17px; padding-left: 10px;
+    --unity-cursor-color: #f5c542; --unity-selection-color: rgba(245, 197, 66, 0.35);
+}
+.ad-alani:focus > .unity-text-field__input, .ad-alani:focus .unity-base-text-field__input {
+    background-color: #18233d; border-width: 2px; border-color: #f5c542;
 }
 .puan-kutu { width: 900px; }
 .puan-sutunlar { flex-direction: row; justify-content: space-between; margin: 12px 0 6px 0; }
@@ -442,6 +439,7 @@
 .kok .seviye-ozet { font-size: 14px; color: #c9cfdd; white-space: normal; }
 .oyun-lamba.luma { border-color: #7aa2ff; border-width: 2px; font-size: 14px; }
 .oyun-lamba.luma.acik { background-color: rgba(245, 197, 66, 0.75); }
+.oyun-lamba.gerekli { border-color: #f87171; border-width: 3px; background-color: rgba(127, 29, 29, 0.85); color: #ffffff; }
 /* Çıkış: sol alt köşede küçük düğme (kamera turunda gizli) ve onay kutusu */
 .cikis-dugmesi { position: absolute; left: 14px; bottom: 14px; opacity: 0.75; }
 .cikis-dugmesi:hover { opacity: 1; }

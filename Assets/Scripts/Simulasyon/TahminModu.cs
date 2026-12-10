@@ -107,7 +107,7 @@ namespace AkilliAydinlatma
             sim.DisCarpan = 1;
             sim.SetTimeScale(1);
             sim.YoluTemizle();
-            if (!sim.IsNight) sim.SetNight(true);
+            if (!sim.IsNight) sim.SetNight(true, aninda: true);
             sim.SetPaused(true);
             System.Array.Clear(karanlik, 0, karanlik.Length);
             sim.ElKontrolLambalari = karanlik;
@@ -156,7 +156,7 @@ namespace AkilliAydinlatma
             // Sahne: donuk yol, nesneler yerinde (tür sorusunda gizli), lambalar karanlık
             sim.SetPaused(true);
             sim.YoluTemizle();
-            if (sim.IsNight != s.Gece) sim.SetNight(s.Gece);
+            if (sim.IsNight != s.Gece) sim.SetNight(s.Gece, aninda: true);
             if (!s.NesneGizli)
                 foreach (var n in s.Nesneler) sim.Yerlestir(n.HizKmh, n.Konum);
             System.Array.Clear(karanlik, 0, karanlik.Length);
@@ -209,6 +209,11 @@ namespace AkilliAydinlatma
 
         void Update()
         {
+            if (GirisMenusu.CikisOnayiAcik)
+            {
+                if (gecisteMi) gecisBitis += Time.deltaTime;
+                return;
+            }
             if (sorular == null || panel == null || panel.ClassListContains("gizli")) return;
 
             if (gecisteMi)
@@ -294,7 +299,7 @@ namespace AkilliAydinlatma
             System.Array.Clear(karanlik, 0, karanlik.Length);
             sim.ElKontrolLambalari = karanlik;
             sim.YoluTemizle();
-            if (!sim.IsNight) sim.SetNight(true);
+            if (!sim.IsNight) sim.SetNight(true, aninda: true);
 
             int onceki = EnIyiPuan;
             bool rekor = puan > onceki;
@@ -359,7 +364,7 @@ namespace AkilliAydinlatma
             kok.RemoveFromClassList("tahmin-modu");
             sim.ElKontrolLambalari = null;
             sim.YoluTemizle();
-            if (!sim.IsNight) sim.SetNight(true);
+            if (!sim.IsNight) sim.SetNight(true, aninda: true);
             sim.SetPaused(false);
             sim.SetTimeScale(5);
             if (luma != null) luma.KenaraCekil(false);

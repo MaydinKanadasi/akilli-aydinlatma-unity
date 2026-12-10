@@ -16,15 +16,9 @@ namespace AkilliAydinlatma
     {
         public const int KisikYuzde = 20;     // oyuncunun lambasının kısık hâli
         public const int AydinlikEsigi = 40;  // bu yüzdenin altı "karanlık" sayılır
-        public const double SureSn = 60;
+        public const double GecisToleransi = 0.05; // direği bu kadar geçince sonraki lamba açıksa arkadaki kısılabilir
+        public const double SonLambaCikis = 0.15;  // 5. lambayı bu kadar geçince yolun sonu sayılır
         public const double GuvenlikAgirligi = 0.6;
-
-        // Sabit trafik (oyun başından itibaren sn, km/s): herkes aynı koşulda oynar. ≤ 7 km/s yaya.
-        public static readonly (double Zaman, double HizKmh)[] Trafik =
-        {
-            (1, 45), (5, 60), (9, 5), (13, 40), (18, 50), (22, 70),
-            (27, 35), (32, 55), (36, 4.5), (40, 65), (45, 45), (50, 90),
-        };
 
         // ---- Lamba Ustası seviyeleri (6 Aralık; 7 Aralık'ta çocuklara göre yavaşlatıldı ve kısaltıldı) ----
         // Araç seviyeleri ağır çekimde oynar (ZamanCarpani < 1): çocuk lambayı araç gelmeden yakabilsin. Her seviye
@@ -66,7 +60,7 @@ namespace AkilliAydinlatma
             new Seviye(2, "LUMA ile ortak", "İkinci görev: birlikte oynuyoruz! İlk iki lambayı ben yöneteceğim, son üç lamba sizde. Benim nasıl yaktığıma bakın, siz de aynısını yapın.",
                 38, (1, 50), (10, 60), (19, 45), (27, 55)) { ZamanCarpani = 0.75, LumaLambaSayisi = 2, Ozet = "İlk iki lambayı LUMA yönetir; siz son üçünü." },
             new Seviye(3, "Pil bitmeden", "Son görev. Lambalar bir pilden çalışıyor. Boşa yanan lamba pili çabuk bitirir; pil bitmeden herkesi karşıya geçirin!",
-                36, (1, 50), (8, 5), (15, 60), (24, 45)) { ZamanCarpani = 0.8, PilWh = 3.6, Ozet = "Pil sınırlı: boşa yanan lamba pili bitirir." },
+                38, (1, 50), (8, 40), (15, 60), (22, 45)) { ZamanCarpani = 0.8, PilWh = 3.8, Ozet = "Pil sınırlı: boşa yanan lamba pili bitirir." },
         };
 
         // Yıldız (7 Aralık, çocuklara göre): sabit eşikler 60 / 70 / 80 puan. 60 = hepsini yakmak kadar (herkes
@@ -115,12 +109,45 @@ namespace AkilliAydinlatma
 
         public static bool Karanlikta(TrackedObject o, int[] lambalar)
         {
-            // Lambaların aydınlattığı bölgenin dışında (yola giriş öncesi, son lambadan sonra) ölçülmez
-            if (o.Position < 0.5 || o.Position > KontrolMantigi.LampCount + 0.5) return false;
+            // Lambaların aydınlattığı bölgenin dışında (yola giriş öncesi, son lambayı geçtikten sonra) ölçülmez
+            if (o.Position < 0.5 || o.Position > KontrolMantigi.LampCount + SonLambaCikis) return false;
             int i = IlgiliLamba(o.Position);
-            if (lambalar[i] < AydinlikEsigi) return true;
+            bool sonrakiVar = i + 1 < lambalar.Length;
+            bool sonrakiAydinlik = sonrakiVar && lambalar[i + 1] >= AydinlikEsigi;
+            // Nesne direği geçip sonraki lambaya doğru ilerliyorsa ve önündeki lamba zaten açıksa,
+            // geride kalan lambayı erken kısmak karanlık sayılmaz (doğal devir refleksi).
+            bool gectiVeOnuAcik = sonrakiAydinlik && o.Position > (i + 1) + GecisToleransi;
+            if (!gectiVeOnuAcik && lambalar[i] < AydinlikEsigi) return true;
             // Araç: önündeki lamba da aydınlık olmalı (son lambadaysa önü yolun sonu)
-            return o.Type == ObjectType.Car && i + 1 < lambalar.Length && lambalar[i + 1] < AydinlikEsigi;
+            return o.Type == ObjectType.Car && sonrakiVar && !sonrakiAydinlik;
+        }
+
+        // Karanlıkta kalan nesne için oyuncunun yakması gereken lambayı (0–4) ve bunun "önündeki lamba" uyarısı
+        // olup olmadığını döndürür; yoksa -1. Direği zaten geçmiş ya da ileriKonum'da geçecek nesne için
+        // geride kalan lambayı istemez, bir sonraki lambayı önerir (LUMA gecikmeli yanlış uyarı vermesin).
+        public static (int lambaNo, bool onundeki) UyariLambasi(TrackedObject o, int[] lambalar, double ileriKonum, int lumaLambaSayisi = 0)
+        {
+            if (!Yolda(o.Position) || !Karanlikta(o, lambalar)) return (-1, false);
+            int i = IlgiliLamba(o.Position);
+            int ileri = IlgiliLamba(ileriKonum);
+            bool diregiGecti = o.Position > (i + 1) + GecisToleransi || ileri > i;
+
+            // Direği geçtiyse ya da az sonra geçecekse artık gerideki lambayı değil önündeki lambayı iste
+            if (diregiGecti)
+            {
+                int sonraki = i + 1;
+                if (sonraki < lambalar.Length && sonraki >= lumaLambaSayisi && lambalar[sonraki] < AydinlikEsigi)
+                    return (sonraki, o.Type == ObjectType.Car);
+                return (-1, false);
+            }
+
+            if (lambalar[i] < AydinlikEsigi)
+                return i >= lumaLambaSayisi ? (i, false) : (-1, false);
+
+            if (o.Type == ObjectType.Car && i + 1 < lambalar.Length && lambalar[i + 1] < AydinlikEsigi)
+                return i + 1 >= lumaLambaSayisi ? (i + 1, true) : (-1, false);
+
+            return (-1, false);
         }
 
         public static double Guc(int[] lambalar)
