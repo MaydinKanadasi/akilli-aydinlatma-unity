@@ -97,7 +97,6 @@ public static class SahneKurucu
         var lambalar = LambalariKur(kok.transform, malzeme);
         var sensorler = SensorleriKur(kok.transform, malzeme);
         var (yaya, arac) = NesneleriKur(kok.transform, malzeme); // görünüm havuzları (çoklu nesne)
-        var luma = LumaKur(kok.transform);
         var ay = AyIsigiKur(kok.transform);
         var anaKamera = KameraKur(kok.transform);
         var gokyuzu = GeceOrtamiAyarla(ay);
@@ -110,6 +109,7 @@ public static class SahneKurucu
         ortam.Baglan(ay, gokyuzu);
         var sim = simGo.AddComponent<SimulasyonYoneticisi>();
         sim.Baglan(lambalar, sensorler, yaya, arac, ortam);
+        var luma = LumaKur(kok.transform, sim);
         var arayuz = ArayuzKur(simGo, luma);
         var tur = KameraTuruKur(kok.transform, anaKamera, sim, arayuz);
         simGo.AddComponent<GirisMenusu>().Baglan(tur, anaKamera); // açılış ekranı
@@ -394,7 +394,7 @@ public static class SahneKurucu
     // süzülür. 90 m'de ana kameradan 3. lambanın halesiyle üst üste biniyordu. 3 kat ölçek (~4 m): kamera
     // ~60 m uzakta, gerçek boyutta nokta kadar kalıyordu. Uçuşu Aşama 4'te kodla.
     // Sohbete tepkisi (düşünürken ışık, komutta uçuş) LumaKontrol'de; bileşen prefaba değil sahnedeki örneğe eklenir.
-    static LumaKontrol LumaKur(Transform kok)
+    static LumaKontrol LumaKur(Transform kok, SimulasyonYoneticisi sim)
     {
         var luma = (GameObject)PrefabUtility.InstantiatePrefab(LumaKurucu.Hazirla(), kok);
         luma.name = "Luma";
@@ -406,10 +406,13 @@ public static class SahneKurucu
         var amber = new[] { "Govde/Bas/Goz_Sol_Sekil", "Govde/Bas/Goz_Sag_Sekil", "Govde/Bas/Agiz_Sekil",
                             "Govde/Bas/Ampul_Sekil", "Govde/IsikCikisi_Sekil" }
             .Select(yol => t.Find(yol)?.GetComponent<Renderer>()).Where(r => r != null).ToArray();
+        var pwmLedler = Enumerable.Range(1, LambaSayisi)
+            .Select(i => t.Find($"Govde/PwmLed_{i}_Sekil")?.GetComponent<Renderer>()).ToArray();
         var kontrol = luma.AddComponent<LumaKontrol>();
         kontrol.Baglan(amber, t.Find("Govde/Isik")?.GetComponent<Light>(), t.Find("Govde/Bas/Agiz_Sekil"),
-                       LumaKurucu.Amber * 4f);
+                       LumaKurucu.Amber * 4f, pwmLedler, sim);
         if (amber.Length != 5) Debug.LogWarning($"[SahneKurucu] LUMA'nın amber parçalarından {amber.Length}/5 bulundu.");
+        if (pwmLedler.Any(r => r == null)) Debug.LogWarning("[SahneKurucu] LUMA'nın göğüs PWM LED'leri eksik.");
         return kontrol;
     }
 

@@ -155,6 +155,11 @@ namespace AkilliAydinlatma.Tests
             sim.ResetEnergy();
             Assert.AreEqual(50, olayAnindaNormal, 1e-9, "Olay sıfırlamadan önce tetiklenmeli");
             Assert.AreEqual(0, sim.NormalWh, 1e-9);
+
+            sim.ZamaniSifirla();
+            Assert.AreEqual(0, sim.SimTimeSec, 1e-9);
+            sim.SetTimeScale(2);
+            Assert.AreEqual(2, sim.TimeScale);
         }
     }
 }

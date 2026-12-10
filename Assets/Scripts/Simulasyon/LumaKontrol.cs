@@ -13,9 +13,11 @@ namespace AkilliAydinlatma
         public enum Durum { Bekliyor, Dusunuyor, Mutlu }
 
         [SerializeField] Renderer[] amberParcalar;
+        [SerializeField] Renderer[] pwmLedler;
         [SerializeField] Light isik;
         [SerializeField] Transform agiz;
         [SerializeField] Color isima = new Color(1f, 0.62f, 0.15f) * 4f;
+        [SerializeField] SimulasyonYoneticisi sim;
 
         const float MutluSuresi = 3f;      // sn
         const float YoldaBekleme = 6f;     // sn: yolun başında kalma süresi (uçuş dahil)
@@ -27,6 +29,7 @@ namespace AkilliAydinlatma
         Vector3 evKonumu, hedef, hiz;
         float donusZamani, mutluBitis, isikTemel;
         Vector3 agizTemel;
+        float[] pwmYukseklik;
         bool hazir;
         bool kenarda; // oyun sırasında yolun kenarında bekler (yolu kapatmasın)
         float agizAcikligi;
@@ -39,12 +42,15 @@ namespace AkilliAydinlatma
         // Konuşma balonunun bağlandığı nokta: anten ampulünün biraz üstü (salınma dahil değil; balon titremesin)
         public Vector3 BalonNoktasi => transform.position + Vector3.up * (1.1f * transform.lossyScale.y);
 
-        public void Baglan(Renderer[] amberParcalar, Light isik, Transform agiz, Color isima)
+        public void Baglan(Renderer[] amberParcalar, Light isik, Transform agiz, Color isima,
+                           Renderer[] pwmLedler = null, SimulasyonYoneticisi sim = null)
         {
             this.amberParcalar = amberParcalar;
+            this.pwmLedler = pwmLedler;
             this.isik = isik;
             this.agiz = agiz;
             this.isima = isima;
+            this.sim = sim;
         }
 
         void Start() => Hazirla();
@@ -56,6 +62,13 @@ namespace AkilliAydinlatma
             hedef = evKonumu;
             isikTemel = isik != null ? isik.intensity : 0f;
             agizTemel = agiz != null ? agiz.localScale : Vector3.one;
+            if (pwmLedler != null)
+            {
+                pwmYukseklik = new float[pwmLedler.Length];
+                for (int i = 0; i < pwmLedler.Length; i++)
+                    pwmYukseklik[i] = pwmLedler[i] != null ? pwmLedler[i].transform.localScale.y : 0.095f;
+            }
+            if (sim == null) sim = FindAnyObjectByType<SimulasyonYoneticisi>();
             hazir = true;
         }
 
@@ -114,6 +127,7 @@ namespace AkilliAydinlatma
                 _ => 1f,
             };
             IsimaUygula(isima * k);
+            if (sim != null) PwmGoster(sim.ElKontrolLambalari ?? sim.State.Lamps);
             if (isik != null) isik.intensity = isikTemel * k;
             if (agiz != null && Konusuyor)
             {
@@ -132,6 +146,28 @@ namespace AkilliAydinlatma
                     Durum.Dusunuyor => new Vector3(agizTemel.x * 0.5f, agizTemel.y, agizTemel.z),
                     _ => agizTemel,
                 };
+        }
+
+        // Göğüsteki 5 LED çubuğunu 5 lambanın PWM yüzdesine göre ölçekler ve parlatır
+        public void PwmGoster(int[] yuzdeler)
+        {
+            if (pwmLedler == null || yuzdeler == null) return;
+            mpb ??= new MaterialPropertyBlock();
+            Color sonuk = new Color(0.06f, 0.05f, 0.03f);
+            Color parlak = isima * 1.15f;
+            for (int i = 0; i < pwmLedler.Length && i < yuzdeler.Length; i++)
+            {
+                var r = pwmLedler[i];
+                if (r == null) continue;
+                float k = Mathf.Clamp01(yuzdeler[i] / 100f);
+                r.GetPropertyBlock(mpb);
+                mpb.SetColor(EmissionColor, Color.Lerp(sonuk, parlak, k));
+                r.SetPropertyBlock(mpb);
+
+                float temelY = pwmYukseklik != null && i < pwmYukseklik.Length ? pwmYukseklik[i] : r.transform.localScale.y;
+                var s = r.transform.localScale;
+                r.transform.localScale = new Vector3(s.x, temelY * Mathf.Lerp(0.22f, 1f, k), s.z);
+            }
         }
 
         void IsimaUygula(Color renk)

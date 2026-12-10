@@ -15,14 +15,14 @@ namespace AkilliAydinlatma.Tests
         public void Temizle() => Object.DestroyImmediate(sim.gameObject);
 
         [Test]
-        public void AksamTrafigi_AyniAndaBirdenCokAracVeBiter()
+        public void OkulCikisi_AyniAndaBirdenCokNesneVeBiter()
         {
             sim.SetNight(false);
             sim.Spawn(50); // senaryo başlarken yol temizlenmeli
             var o = new SenaryoOynatici();
             int bitti = 0, enFazla = 0;
             o.Bitti += _ => bitti++;
-            o.Baslat(Senaryolar.AksamTrafigi, sim);
+            o.Baslat(Senaryolar.OkulCikisi, sim);
             Assert.IsTrue(sim.IsNight, "Senaryo geceye geçirmeli");
             Assert.AreEqual(0, sim.NesneSayisi, "Senaryo yolu boşaltmalı");
 
@@ -33,8 +33,8 @@ namespace AkilliAydinlatma.Tests
                 sim.Advance(0.05);
             }
             Assert.AreEqual(1, bitti);
-            Assert.AreEqual(Senaryolar.AksamTrafigi.Adimlar.Length, o.Gonderilen);
-            Assert.GreaterOrEqual(enFazla, 3, "Akşam trafiğinde aynı anda en az 3 nesne olmalı");
+            Assert.AreEqual(Senaryolar.OkulCikisi.Adimlar.Length, o.Gonderilen);
+            Assert.GreaterOrEqual(enFazla, 3, "Okul çıkışında aynı anda en az 3 nesne olmalı");
             Assert.IsNull(o.Aktif);
             Assert.IsNull(o.Durum);
         }
@@ -60,10 +60,11 @@ namespace AkilliAydinlatma.Tests
         [Test]
         public void ButunSenaryolar_GecerliVeSirali()
         {
-            Assert.AreEqual(4, Senaryolar.Hepsi.Count);
+            Assert.AreEqual(3, Senaryolar.Hepsi.Count);
             foreach (var s in Senaryolar.Hepsi)
             {
                 Assert.AreSame(s, Senaryolar.Bul(s.Kimlik));
+                Assert.That(s.VarsayilanCarpan == 1 || s.VarsayilanCarpan == 2, $"{s.Ad}: sunuma uygun başlangıç hızı");
                 for (int i = 1; i < s.Adimlar.Length; i++)
                     Assert.GreaterOrEqual(s.Adimlar[i].Zaman, s.Adimlar[i - 1].Zaman, $"{s.Ad}: zamanlar sıralı olmalı");
             }

@@ -35,6 +35,7 @@
                 </ui:VisualElement>
                 <ui:VisualElement class="esnek" />
                 <ui:Button name="kontroller-ac" text="Kontroller" class="dugme kucuk kontroller-dugmesi" />
+                <ui:Button name="kamera-acisi" text="Açı: Genel" class="dugme kucuk" />
                 <ui:Button name="kamera-turu" text="Kamera turu" class="dugme kucuk" />
                 <ui:Button name="gizle" text="Gizle" class="dugme kucuk" />
             </ui:VisualElement>
@@ -54,11 +55,13 @@
                     <ui:Button name="gece-gunduz" text="Gündüze geç" class="dugme" />
                     <ui:Button name="duraklat" text="Duraklat" class="dugme" />
                     <ui:Button name="olcek-1" text="1x" class="dugme olcek" />
+                    <ui:Button name="olcek-2" text="2x" class="dugme olcek" />
                     <ui:Button name="olcek-5" text="5x" class="dugme olcek" />
                     <ui:Button name="olcek-10" text="10x" class="dugme olcek" />
                     <ui:Button name="sifirla" text="Enerjiyi sıfırla" class="dugme" />
                     <ui:Label name="olculen-hiz" text="Sensörle ölçülen hız: —" class="ikincil cekmece-ara" />
                 </ui:VisualElement>
+                <ui:Label text="Kısayollar:  1 Yaya  ·  2 Araç  ·  3 Hızlı araç  ·  Boşluk Duraklat  ·  G Gece/Gündüz  ·  C Kamera açısı  ·  H Panel" class="ikincil" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -249,7 +252,7 @@
                 <ui:VisualElement name="puan-sutunlar" class="puan-sutunlar" />
                 <ui:VisualElement class="satir gece-dugmeler">
                     <ui:Button name="puan-kapat" text="Kapat" class="dugme vurgu" />
-                    <ui:Button name="puan-temizle" text="Tabloyu temizle" class="dugme" />
+                    <ui:Button name="puan-temizle" text="Tüm kayıtları temizle" class="dugme" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -287,6 +290,11 @@
                 <ui:Label class="giris-metin" text="Karmaşık Mühendislik Tasarımı (MOS2-4701): sistem davranışı, sensörler, enerji tasarrufu, dijital ikiz.&#10;Bilgisayar Grafiklerinin Temelleri: elle anahtar kare animasyonları (yaya yürüyüşü, LUMA, kamera turu), ışıklandırma ve gölgelendirme (gölge, emission, bloom, gece-gündüz geçişi)." />
                 <ui:Label class="giris-ara-baslik" text="LUMA" />
                 <ui:Label class="giris-metin" text="Adını ışık birimi lümenden alan yapay zekâ asistanı. Doğal dille komut alır (gece yap, araç gönder) ve enerji tasarrufunu açıklar; cevaplarını sesli verir. Ses: ElevenLabs (elevenlabs.io)." />
+                <ui:Label class="giris-ara-baslik" text="Sunum hazırlığı (ses önbelleği)" />
+                <ui:Label name="ses-onbellek-durum" class="giris-metin" text="Önbellek kontrol ediliyor…" />
+                <ui:VisualElement class="satir" style="margin-top: 8px;">
+                    <ui:Button name="ses-onbellek-indir" text="Eksik sesleri indir" class="dugme vurgu" />
+                </ui:VisualElement>
             </ui:ScrollView>
         </ui:VisualElement>
 

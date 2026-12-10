@@ -1,5 +1,6 @@
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AkilliAydinlatma
@@ -20,10 +21,29 @@ namespace AkilliAydinlatma
         Slider hiz;
         Label ortam, simDurumu, hizDegeri, nesne, olculenHiz;
         Label gucAkilli, gucNormal, tasarrufAnlik, tasarrufToplam, bildirim;
-        VisualElement cekmece, kokOge;
-        Button kontrollerDugmesi;
+        VisualElement cekmece, kokOge, senaryoOzet;
+        Button kontrollerDugmesi, kameraAcisiDugmesi;
         readonly System.Collections.Generic.List<System.Action> temizlenecekOlaylar =
             new System.Collections.Generic.List<System.Action>();
+
+        // Serbest mod kamera açıları: Genel (sahnenin varsayılan üst bakışı), Sokak (alçak açı), Çapraz (3/4 genel)
+        readonly struct KameraAcisi
+        {
+            public readonly string Ad;
+            public readonly Vector3 Konum;
+            public readonly Quaternion Donus;
+            public KameraAcisi(string ad, Vector3 konum, Quaternion donus) { Ad = ad; Konum = konum; Donus = donus; }
+            public static KameraAcisi Bakisla(string ad, Vector3 konum, Vector3 bakis) =>
+                new KameraAcisi(ad, konum, Quaternion.LookRotation(bakis - konum));
+        }
+
+        Camera anaKamera;
+        KameraAcisi[] kameraAcilari;
+        int aciIndeksi;
+        Vector3 gecisBasKonum;
+        Quaternion gecisBasDonus;
+        float gecisT = 1f;
+        const float KameraGecisSuresi = 0.7f; // sn (gerçek zaman; duraklatıldığında da yumuşak geçer)
 
         // Tek nesne bildirimi: yol dolduğu andan boşaldığı ana kadar geçenlerin özeti (senaryo dışında)
         bool yolDoluydu;
@@ -35,13 +55,14 @@ namespace AkilliAydinlatma
         VisualElement[] lambaDolgu;
         Label[] lambaYuzde, lambaDuty;
 
-        static readonly int[] OlcekDegerleri = { 1, 5, 10 };
+        static readonly int[] OlcekDegerleri = { 1, 2, 5, 10 };
 
         void TiklamaBagla(Button dugme, System.Action islem)
         {
             if (dugme == null) return;
-            dugme.clicked += islem;
-            temizlenecekOlaylar.Add(() => dugme.clicked -= islem);
+            System.Action sarmal = () => { islem(); dugme.Blur(); };
+            dugme.clicked += sarmal;
+            temizlenecekOlaylar.Add(() => dugme.clicked -= sarmal);
         }
 
         // UIDocument ağacı kendi OnEnable'ında (bizimkinden önce) kurar; etkinleştirilince yeniden kurulur
@@ -107,7 +128,11 @@ namespace AkilliAydinlatma
             tasarrufToplam = kok.Q<Label>("tasarruf-toplam");
             bildirim = kok.Q<Label>("bildirim");
             cekmece = kok.Q("cekmece");
+            senaryoOzet = kok.Q("senaryo-ozet");
             kontrollerDugmesi = kok.Q<Button>("kontroller-ac");
+            kameraAcisiDugmesi = kok.Q<Button>("kamera-acisi");
+            TiklamaBagla(kameraAcisiDugmesi, SonrakiKameraAcisi);
+            KameraAcilariniHazirla();
             if (kontrollerDugmesi != null && cekmece != null)
                 TiklamaBagla(kontrollerDugmesi, () =>
                 {
@@ -175,7 +200,104 @@ namespace AkilliAydinlatma
             }
         }
 
-        void Update() => Guncelle();
+        void KameraAcilariniHazirla()
+        {
+            if (anaKamera == null) anaKamera = Camera.main;
+            if (anaKamera == null) return;
+            if (kameraAcilari == null)
+            {
+                kameraAcilari = new[]
+                {
+                    new KameraAcisi("Genel", anaKamera.transform.position, anaKamera.transform.rotation),
+                    KameraAcisi.Bakisla("Sokak", new Vector3(20f, 3.2f, -4.5f), new Vector3(120f, 4.5f, 0.5f)),
+                    KameraAcisi.Bakisla("Çapraz", new Vector3(14f, 21f, -28f), new Vector3(95f, 2f, 1f)),
+                };
+            }
+            KameraAcisiDugmesiniGuncelle();
+        }
+
+        void SonrakiKameraAcisi()
+        {
+            if (anaKamera == null || kameraAcilari == null || kameraAcilari.Length == 0) return;
+            aciIndeksi = (aciIndeksi + 1) % kameraAcilari.Length;
+            gecisBasKonum = anaKamera.transform.position;
+            gecisBasDonus = anaKamera.transform.rotation;
+            gecisT = 0f;
+            KameraAcisiDugmesiniGuncelle();
+        }
+
+        void KamerayiGeneleAl()
+        {
+            if (aciIndeksi == 0 && gecisT >= 1f) return;
+            aciIndeksi = 0;
+            gecisT = 1f;
+            if (anaKamera != null && kameraAcilari != null && kameraAcilari.Length > 0)
+            {
+                anaKamera.transform.SetPositionAndRotation(kameraAcilari[0].Konum, kameraAcilari[0].Donus);
+            }
+            KameraAcisiDugmesiniGuncelle();
+        }
+
+        void KameraAcisiDugmesiniGuncelle()
+        {
+            if (kameraAcisiDugmesi != null && kameraAcilari != null && aciIndeksi < kameraAcilari.Length)
+                kameraAcisiDugmesi.text = $"Açı: {kameraAcilari[aciIndeksi].Ad}";
+        }
+
+        void KamerayiGuncelle()
+        {
+            if (anaKamera == null || kameraAcilari == null) return;
+            if (BaskaModAcik())
+            {
+                KamerayiGeneleAl();
+                return;
+            }
+            if (gecisT >= 1f) return;
+            gecisT = Mathf.MoveTowards(gecisT, 1f, Time.unscaledDeltaTime / KameraGecisSuresi);
+            float k = Mathf.SmoothStep(0f, 1f, gecisT);
+            var hedef = kameraAcilari[aciIndeksi];
+            anaKamera.transform.SetPositionAndRotation(
+                Vector3.Lerp(gecisBasKonum, hedef.Konum, k),
+                Quaternion.Slerp(gecisBasDonus, hedef.Donus, k));
+        }
+
+        void Update()
+        {
+            KisayollariKontrolEt();
+            KamerayiGuncelle();
+            Guncelle();
+        }
+
+        // Serbest mod klavye kısayolları: Space (duraklat), G (gece/gündüz), C (kamera açısı), H (panel), 1/2/3 (gönder).
+        // Sohbet kutusunda yazı yazılırken ya da başka bir mod/kart açıkken tetiklenmez.
+        void KisayollariKontrolEt()
+        {
+            if (sim == null || kokOge == null || panel == null || GirisMenusu.CikisOnayiAcik) return;
+            if (BaskaModAcik() || (senaryoOzet != null && !senaryoOzet.ClassListContains("gizli"))) return;
+            if (YaziAlaniOdakli()) return;
+
+            var k = Keyboard.current;
+            if (k == null) return;
+            if (k.spaceKey.wasPressedThisFrame) sim.SetPaused(!sim.Paused);
+            else if (k.gKey.wasPressedThisFrame) sim.SetNight(!sim.IsNight);
+            else if (k.cKey.wasPressedThisFrame) SonrakiKameraAcisi();
+            else if (k.hKey.wasPressedThisFrame) Gizle(!panel.ClassListContains("gizli"));
+            else if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame) Gonder(5);
+            else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) Gonder(50);
+            else if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) Gonder(90);
+        }
+
+        bool BaskaModAcik() =>
+            kokOge.ClassListContains("menu-modu") || kokOge.ClassListContains("gece-modu") ||
+            kokOge.ClassListContains("oyun-modu") || kokOge.ClassListContains("tahmin-modu") ||
+            kokOge.ClassListContains("tur-modu");
+
+        bool YaziAlaniOdakli()
+        {
+            var odakli = kokOge?.panel?.focusController?.focusedElement;
+            if (odakli == null) return false;
+            return odakli is TextField || (odakli is VisualElement ve && ve.GetFirstAncestorOfType<TextField>() != null);
+        }
 
         void Guncelle()
         {
@@ -186,9 +308,9 @@ namespace AkilliAydinlatma
             ortam.EnableInClassList("gece", s.IsNight);
             ortam.EnableInClassList("gunduz", !s.IsNight);
             string senaryoDurumu = senaryo != null ? senaryo.Oynatici.Durum : null;
-            simDurumu.text = $"{(sim.Paused ? "Duraklatıldı" : "Çalışıyor")} · {sim.TimeScale}x · " +
-                             $"süre {SureYaz(sim.SimTimeSec)}" +
-                             (senaryoDurumu != null ? $" · Senaryo: {senaryoDurumu}" : "");
+            string hal = sim.Paused ? "Duraklatıldı · " : "";
+            simDurumu.text = $"{hal}{sim.TimeScale}x · {SureYaz(sim.SimTimeSec)}" +
+                             (senaryoDurumu != null ? $" · {senaryoDurumu}" : "");
 
             geceGunduz.text = s.IsNight ? "Gündüze geç" : "Geceye geç";
             duraklat.text = sim.Paused ? "Devam et" : "Duraklat";
@@ -219,8 +341,7 @@ namespace AkilliAydinlatma
         void GecisBildirimi(SystemState s)
         {
             int sayi = sim.NesneSayisi;
-            bool baskaMod = kokOge.ClassListContains("menu-modu") || kokOge.ClassListContains("gece-modu") ||
-                            kokOge.ClassListContains("oyun-modu") || kokOge.ClassListContains("tur-modu");
+            bool baskaMod = BaskaModAcik();
             bool senaryoVar = senaryo != null && senaryo.Oynatici.Aktif != null;
             if (baskaMod || senaryoVar)
             {

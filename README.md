@@ -11,7 +11,7 @@ ESP32 tabanlı akıllı sokak aydınlatma sisteminin Unity 6 (URP) ile yapılan 
 - **6 Kontrol Kuralı + Çoklu Nesne:** Gündüz/boş yolda kapalı, nesnenin bulunduğu lamba `%100`, öndeki lambalar kademeli (`%40` / `%20`), araçlar için hıza göre önden `%100` aydınlatma (`ceil(hız × 3 sn / 30 m)`), hemen arkadaki `%20`, `7 km/s` hız eşiği. Birden çok nesnede her lamba en yüksek isteğe göre yanar.
 - **Grafik ve Animasyon (URP):** PWM'ye bağlı spot ışık şiddeti, yumuşak gölgeler (4096 gölge atlası), HDR emission + Bloom + ACES tonemapping, 3 sn SmoothStep gece/gündüz geçişi, araç farları, Kenney CC0 çevre/araç modelleri ve elle hazırlanmış anahtar kare animasyonları (yaya yürüyüşü, LUMA drone salınması/pervaneleri, 16 sn kamera turu).
 - **LLM Asistanı LUMA:** Doğal dille simülasyonu kontrol eder ve anlık enerji analizi yapar (`/api/chat` → Groq tool calling). Cevaplarını ElevenLabs Türkçe sesi (`/api/tts`), Türkçe sayı/birim okunuş normalleştirici (`TurkceOkunus`) ve disk önbelleğiyle sesli verir.
-- **Senaryolar ve Bütün Gece:** 4 hazır trafik senaryosu (*Akşam trafiği*, *Gece yarısı*, *Okul çıkışı*, *Otoyol*) ile 22:00–06:00 arasını hızlandırılmış oynatıp kWh, TL, CO2 ve ilçe ölçeği çıkaran *Bütün Gece* modu.
+- **Senaryolar ve Bütün Gece:** 3 hazır trafik senaryosu (*Gece yarısı*, *Okul çıkışı*, *Otoyol*) ile 22:00–06:00 arasını hızlandırılmış oynatıp kWh, TL, CO2 ve ilçe ölçeği çıkaran *Bütün Gece* modu.
 - **Eğitici Oyunlar ve Puan Tablosu:**
   - **Lamba Ustası:** 3 özgün görev (*Eve dönüş*, *LUMA ile ortak*, *Pil bitmeden*), canlı LUMA koçluğu ve akıllı sistemle karşılaştırma.
   - **Tahmin Et!:** 16 soruluk bankadan 6 sahneli bilgi yarışması.

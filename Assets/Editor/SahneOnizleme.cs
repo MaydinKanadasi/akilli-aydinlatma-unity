@@ -58,6 +58,8 @@ public static class SahneOnizleme
             Debug.Log($"[SahneOnizleme] {lambalar[i].name} x={lambalar[i].transform.position.x} " +
                       $"%{yuzde} isik={(isik != null && isik.enabled ? isik.intensity.ToString("0.#") : "kapali")}");
         }
+        var luma = UnityEngine.Object.FindAnyObjectByType<LumaKontrol>();
+        if (luma != null) luma.PwmGoster(gunduz ? new int[KontrolMantigi.LampCount] : yuzdeler);
 
         // GameObject.Find pasif nesneleri bulmaz; araç ve yaya sahnede pasif durduğu için ebeveynden aranır.
         // -yaya <konum>: araç yerine yaya o konumda gösterilir; -adimpozu ile eklemler bir adım pozuna döner
