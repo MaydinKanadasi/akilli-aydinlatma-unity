@@ -81,6 +81,23 @@ public static class SahneOnizleme
         else Debug.LogWarning("[SahneOnizleme] Nesne bulunamadı");
 
         var kamera = Camera.main;
+        // -menu "x,y,uzaklik": giriş menüsünün kamerası (salınımın ortası) ve LUMA'nın karşılama yeri (viewport)
+        string menuArg = Arguman("-menu");
+        if (menuArg != null)
+        {
+            var v = Array.ConvertAll(menuArg.Split(','), s => float.Parse(s, CultureInfo.InvariantCulture));
+            var merkez = new Vector3(90f, 3f, 0f);
+            kamera.transform.position = merkez + new Vector3(0f, 26f, -80f);
+            kamera.transform.LookAt(merkez);
+            var menuLuma = UnityEngine.Object.FindAnyObjectByType<LumaKontrol>();
+            if (menuLuma != null)
+            {
+                menuLuma.transform.position = kamera.ViewportToWorldPoint(new Vector3(v[0], v[1], v[2]));
+                var yon = kamera.transform.position - menuLuma.transform.position;
+                yon.y = 0f;
+                menuLuma.transform.rotation = Quaternion.LookRotation(yon);
+            }
+        }
         // -kameralar "ad=x,y,z,bakX,bakY,bakZ,fov;ad2=..." → her biri için <cikti>_<ad>.png
         string kameralar = Arguman("-kameralar");
         if (kameralar == null)
