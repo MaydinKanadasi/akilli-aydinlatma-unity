@@ -32,6 +32,10 @@ namespace AkilliAydinlatma
         float[] pwmYukseklik;
         bool hazir;
         bool kenarda; // oyun sırasında yolun kenarında bekler (yolu kapatmasın)
+        Camera takipKamerasi;                        // null: ana kamera (oyun); menüde tur kamerası
+        Vector3 ekranKonumu = OyunEkranKonumu;
+        bool menude;                                 // menüde yüzü kameraya döner
+        Quaternion evDonusu;
         float agizAcikligi;
 
         public Durum Hal { get; private set; }
@@ -59,6 +63,7 @@ namespace AkilliAydinlatma
         {
             if (hazir) return;
             evKonumu = transform.position;
+            evDonusu = transform.rotation;
             hedef = evKonumu;
             isikTemel = isik != null ? isik.intensity : 0f;
             agizTemel = agiz != null ? agiz.localScale : Vector3.one;
@@ -97,9 +102,37 @@ namespace AkilliAydinlatma
         // ışığı oyunda kapalı: oyuncunun yakmadığı bir yeri aydınlatmasın.
         public static readonly Vector3 OyunEkranKonumu = new Vector3(0.5f, 0.64f, 42f); // viewport x, y, uzaklık (m)
 
+        // Giriş menüsünde LUMA, menü panelinin sağında kameraya yakın durur (büyük görünür) ve yüzü kameraya döner;
+        // menü kapanınca (kamera null) evine uçar. Menü her kare çağırır: tur kamerası hareket ettikçe izler.
+        public static readonly Vector3 MenuEkranKonumu = new Vector3(0.7f, 0.5f, 12f); // viewport x, y, uzaklık (m)
+
+        public void MenudeKarsila(Camera kamera)
+        {
+            Hazirla();
+            if (kamera == null)
+            {
+                if (!menude) return;
+                menude = false;
+                kenarda = false;
+                takipKamerasi = null;
+                ekranKonumu = OyunEkranKonumu;
+                hedef = evKonumu;
+                if (isik != null) isik.enabled = true;
+                return;
+            }
+            menude = true;
+            kenarda = true;
+            takipKamerasi = kamera;
+            ekranKonumu = MenuEkranKonumu;
+            if (isik != null) isik.enabled = false; // yere düşen ışık menüde gereksiz
+        }
+
         public void KenaraCekil(bool cekil)
         {
             Hazirla();
+            menude = false;
+            takipKamerasi = null;
+            ekranKonumu = OyunEkranKonumu;
             kenarda = cekil;
             var kamera = Camera.main;
             hedef = cekil && kamera != null ? kamera.ViewportToWorldPoint(OyunEkranKonumu) : evKonumu;
@@ -113,11 +146,21 @@ namespace AkilliAydinlatma
             if (kenarda)
             {
                 // Her kare yeniden: oyun açılırken ana kamera bir an kapalı olabilir (menünün tur kamerası)
-                var kamera = Camera.main;
-                if (kamera != null) hedef = kamera.ViewportToWorldPoint(OyunEkranKonumu);
+                var kamera = takipKamerasi != null ? takipKamerasi : Camera.main;
+                if (kamera != null) hedef = kamera.ViewportToWorldPoint(ekranKonumu);
             }
             else if (hedef != evKonumu && Time.time > donusZamani) hedef = evKonumu;
             transform.position = Vector3.SmoothDamp(transform.position, hedef, ref hiz, UcusYumusakligi);
+
+            // Menüde yüzü (+Z) kameraya döner (yalnızca yatayda); dışında sahnedeki ilk duruşuna
+            var bakis = evDonusu;
+            if (menude && takipKamerasi != null)
+            {
+                var yon = takipKamerasi.transform.position - transform.position;
+                yon.y = 0f;
+                if (yon.sqrMagnitude > 0.01f) bakis = Quaternion.LookRotation(yon);
+            }
+            transform.rotation = Quaternion.Slerp(transform.rotation, bakis, 1f - Mathf.Exp(-4f * Time.deltaTime));
 
             if (Hal == Durum.Mutlu && Time.time > mutluBitis) Hal = Durum.Bekliyor;
             float k = Hal switch
@@ -129,6 +172,7 @@ namespace AkilliAydinlatma
             IsimaUygula(isima * k);
             if (sim != null) PwmGoster(sim.ElKontrolLambalari ?? sim.State.Lamps);
             if (isik != null) isik.intensity = isikTemel * k;
+            if (menude) Konusuyor = LumaSes.Konusuyor; // menüdeki karşılama balonsuz konuşur: ağız sese bağlı
             if (agiz != null && Konusuyor)
             {
                 // Ses çalıyorsa ağız sesin şiddetiyle açılır (ElevenLabs); yalnızca yazı akıyorsa ya da yedek

@@ -268,7 +268,11 @@ namespace AkilliAydinlatma
             var kamera = TurKamerasi();
             if (kamera != null) kamera.enabled = false;
             if (anaKamera != null) anaKamera.enabled = true;
+            Luma()?.MenudeKarsila(null); // evine uçar
         }
+
+        LumaKontrol luma;
+        LumaKontrol Luma() => luma != null ? luma : luma = FindAnyObjectByType<LumaKontrol>();
 
         Camera TurKamerasi() => tur != null ? tur.GetComponent<Camera>() : null;
 
@@ -425,12 +429,15 @@ namespace AkilliAydinlatma
         // Arka plan kamerası: menü açıkken her kare (tur oynamıyorken)
         void LateUpdate()
         {
-            if (!Acik || tur == null || tur.Oynuyor) return;
+            if (!Acik || tur == null) return;
+            if (tur.Oynuyor) { Luma()?.MenudeKarsila(null); return; } // turda LUMA kendi yerinde (yakın plan karesi)
             float t = Time.time - acilisZamani;
             float aci = SalinimAcisi * Mathf.Sin(t * SalinimHizi) * Mathf.Deg2Rad;
             var kamera = tur.transform;
             kamera.position = Merkez + new Vector3(Yaricap * Mathf.Sin(aci), Yukseklik, -Yaricap * Mathf.Cos(aci));
             kamera.LookAt(Merkez);
+            // LUMA menü panelinin sağında, kameranın önünde karşılar (her kare: oyundan dönüşte de yerine gelsin)
+            Luma()?.MenudeKarsila(tur.GetComponent<Camera>());
         }
     }
 }
