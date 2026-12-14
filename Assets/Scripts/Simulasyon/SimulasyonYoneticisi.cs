@@ -154,6 +154,8 @@ namespace AkilliAydinlatma
         // Yola yeni nesne ekler; tür hızdan belirlenir (Kural 6). Giriş boşsa 1. lambanın gerisinden (konum 0),
         // aynı türden bir nesne girişe takip mesafesinden yakınsa onun gerisinden başlar.
         // Aynı türden model kalmadıysa (havuz dolu) gönderilmez; false döner.
+        readonly bool[] havuzDoluYazildi = new bool[2]; // ObjectType başına
+
         public bool Spawn(double speedKmh)
         {
             speedKmh = HiziSinirla(speedKmh);
@@ -170,9 +172,14 @@ namespace AkilliAydinlatma
             int no = System.Array.IndexOf(kullanilan, false);
             if (no < 0)
             {
-                Debug.Log($"[Simulasyon] Yolda en fazla {kullanilan.Length} {(tur == ObjectType.Car ? "araç" : "yaya")} olabilir.");
+                // Senaryo havuz boşalana kadar her kare yeniden dener: uyarı her dolulukta bir kez yazılır
+                // (her kare yazınca binlerce satır oluyordu; LUMA'nın görünmez senaryo hesabını da yavaşlatıyordu)
+                if (!havuzDoluYazildi[(int)tur])
+                    Debug.Log($"[Simulasyon] Yolda en fazla {kullanilan.Length} {(tur == ObjectType.Car ? "araç" : "yaya")} olabilir.");
+                havuzDoluYazildi[(int)tur] = true;
                 return false;
             }
+            havuzDoluYazildi[(int)tur] = false;
             nesneler.Add(new YoldakiNesne { Durum = new TrackedObject(tur, speedKmh, konum), GorselNo = no });
             durumKirli = true;
             return true;

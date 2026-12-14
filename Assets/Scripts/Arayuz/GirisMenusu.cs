@@ -361,10 +361,7 @@ namespace AkilliAydinlatma
         {
             Kapat();
             donusPaneli = senaryoPaneli; // menüye dönünce başka senaryo seçilebilsin
-            sim.ResetEnergy();
-            sim.ZamaniSifirla();
-            sim.SetTimeScale(s.VarsayilanCarpan);
-            if (senaryo != null) senaryo.Baslat(s);
+            if (senaryo != null) senaryo.SifirdanBaslat(s);
         }
 
         void KameraTurunuBaslat()

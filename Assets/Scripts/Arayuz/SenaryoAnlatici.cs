@@ -142,7 +142,8 @@ namespace AkilliAydinlatma
 
         void Soyle(string metin)
         {
-            if (LumaSes.Mesgul) { bekleyen ??= metin; return; } // en fazla bir cümle bekler
+            // en fazla bir cümle bekler; LUMA'nın komut cevabı (ör. "senaryoyu başlattım") önce okunur
+            if (LumaSes.Mesgul || SohbetPaneli.CevapUygulaniyor) { bekleyen ??= metin; return; }
             if (sohbet != null) sohbet.LumaSoylesin(metin);
             else LumaSes.Konus(metin);
         }

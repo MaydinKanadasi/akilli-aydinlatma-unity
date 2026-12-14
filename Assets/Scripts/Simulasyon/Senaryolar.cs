@@ -92,6 +92,8 @@ namespace AkilliAydinlatma
             }
         }
 
+        public double GecenSn(SimulasyonYoneticisi sim) => Aktif == null ? 0 : sim.SimTimeSec - baslangic;
+
         // Ekranda: "Akşam trafiği 3/12"
         public string Durum => Aktif == null ? null : $"{Aktif.Ad} {Gonderilen}/{Aktif.Adimlar.Length}";
     }
