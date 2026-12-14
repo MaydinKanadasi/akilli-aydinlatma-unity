@@ -82,5 +82,21 @@ namespace AkilliAydinlatma.Tests
             Assert.AreEqual(67, TahminHesabi.Puan(4, 6));
             for (int d = 1; d <= n; d++) Assert.Greater(TahminHesabi.Puan(d, n), TahminHesabi.Puan(d - 1, n), "Her doğru puanı artırır");
         }
+
+        // Sonuç cümleleri ve puan tablosu tebrikleri "Eksik sesleri indir" listesinde: internetsiz sunumda da sesli
+        [Test]
+        public void SonucVeTebrikCumleleri_SesOnbellegiListesinde()
+        {
+            var liste = new System.Collections.Generic.HashSet<string>(GirisMenusu.TumSabitSesCumleleri());
+            int n = TahminHesabi.SoruSayisi;
+            for (int d = 0; d <= n; d++)
+            {
+                Assert.IsTrue(liste.Contains(TahminModu.SonucMetni(d, n, false)), $"{d} doğru, rekorsuz");
+                Assert.IsTrue(liste.Contains(TahminModu.SonucMetni(d, n, true)), $"{d} doğru, yeni rekor");
+            }
+            for (int sira = 1; sira <= PuanTablosu.EnFazlaKayit; sira++)
+                Assert.IsTrue(liste.Contains(PuanTablosu.TebrikMetni(sira)), $"{sira}. sıra tebriği");
+            StringAssert.EndsWith("Yeni rekor!", TahminModu.SonucMetni(3, n, true));
+        }
     }
 }

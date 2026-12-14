@@ -60,7 +60,7 @@ namespace AkilliAydinlatma
             new Seviye(2, "LUMA ile ortak", "İkinci görev: birlikte oynuyoruz! İlk iki lambayı ben yöneteceğim, son üç lamba sizde. Benim nasıl yaktığıma bakın, siz de aynısını yapın.",
                 38, (1, 50), (10, 60), (19, 45), (27, 55)) { ZamanCarpani = 0.75, LumaLambaSayisi = 2, Ozet = "İlk iki lambayı LUMA yönetir; siz son üçünü." },
             new Seviye(3, "Pil bitmeden", "Son görev. Lambalar bir pilden çalışıyor. Boşa yanan lamba pili çabuk bitirir; pil bitmeden herkesi karşıya geçirin!",
-                38, (1, 50), (8, 40), (15, 60), (22, 45)) { ZamanCarpani = 0.8, PilWh = 3.8, Ozet = "Pil sınırlı: boşa yanan lamba pili bitirir." },
+                38, (1, 50), (8, 40), (15, 60), (22, 45)) { ZamanCarpani = 0.8, PilWh = 4.2, Ozet = "Pil sınırlı: boşa yanan lamba pili bitirir." },
         };
 
         // Yıldız (7 Aralık, çocuklara göre): sabit eşikler 60 / 70 / 80 puan. 60 = hepsini yakmak kadar (herkes
