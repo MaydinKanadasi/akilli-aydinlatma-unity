@@ -485,7 +485,7 @@ namespace AkilliAydinlatma
             {
                 if (sira <= 0) return;
                 LumaSes.Sustur();
-                Soyle($"Tebrikler! Puan tablosunda {sira}. sıradasınız.");
+                Soyle(PuanTablosu.TebrikMetni(sira));
             }));
 
             bool sonSeviye = seviye.No >= OyunHesabi.Seviyeler.Length;

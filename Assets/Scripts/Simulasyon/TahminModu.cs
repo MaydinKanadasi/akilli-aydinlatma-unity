@@ -26,6 +26,22 @@ namespace AkilliAydinlatma
                 yield return q.Metin;
                 yield return q.Aciklama;
             }
+            // Sonuç cümlesinin bütün hâlleri (0..SoruSayisi doğru, rekorlu/rekorsuz): internetsiz de sesli söylenir
+            for (int d = 0; d <= TahminHesabi.SoruSayisi; d++)
+            {
+                yield return SonucMetni(d, TahminHesabi.SoruSayisi, false);
+                yield return SonucMetni(d, TahminHesabi.SoruSayisi, true);
+            }
+        }
+
+        // Oyun sonunda LUMA'nın kararı (ekranda yazar ve sesli okunur)
+        public static string SonucMetni(int dogru, int toplam, bool yeniRekor)
+        {
+            string metin = dogru >= toplam ? "Harika! Bütün soruları bildiniz. Artık siz de bir lamba ustasısınız!"
+                : dogru >= toplam - 1 ? $"Çok iyi! {dogru} doğru. Akıllı lambaları çok iyi anlamışsınız."
+                : dogru * 2 >= toplam ? $"Güzel! {dogru} doğru. Bir kez daha oynarsanız hepsini bilirsiniz."
+                : $"{dogru} doğru. Hiç sorun değil; açıklamaları dinleyip bir daha deneyin, her seferinde daha iyi olacak.";
+            return yeniRekor ? metin + " Yeni rekor!" : metin;
         }
         static readonly Color KoyuKutu = new Color(0.06f, 0.08f, 0.14f);
         static readonly Color Amber = new Color(0.96f, 0.77f, 0.26f);
@@ -331,11 +347,7 @@ namespace AkilliAydinlatma
             sonucSatirlar.Add(PuanTablosu.KayitSatiri(PuanTablosu.Tahmin, puan, $"{dogruSayisi}/{sorular.Length} doğru", TabloyaGirdi));
 
             int toplam = sorular.Length;
-            string metin = dogruSayisi >= toplam ? "Harika! Bütün soruları bildiniz. Artık siz de bir lamba ustasısınız!"
-                : dogruSayisi >= toplam - 1 ? $"Çok iyi! {dogruSayisi} doğru. Akıllı lambaları çok iyi anlamışsınız."
-                : dogruSayisi * 2 >= toplam ? $"Güzel! {dogruSayisi} doğru. Bir kez daha oynarsanız hepsini bilirsiniz."
-                : $"{dogruSayisi} doğru. Hiç sorun değil; açıklamaları dinleyip bir daha deneyin, her seferinde daha iyi olacak.";
-            if (rekor && onceki > 0) metin += " Yeni rekor!";
+            string metin = SonucMetni(dogruSayisi, toplam, rekor && onceki > 0);
             karar.text = metin;
             sorular = null;
             sonucEkrani.RemoveFromClassList("gizli");
@@ -348,7 +360,7 @@ namespace AkilliAydinlatma
         {
             if (sira <= 0) return;
             LumaSes.Sustur();
-            Soyle($"Tebrikler! Puan tablosunda {sira}. sıradasınız.");
+            Soyle(PuanTablosu.TebrikMetni(sira));
         }
 
         void Satir(string ad, string deger, bool vurgu = false)

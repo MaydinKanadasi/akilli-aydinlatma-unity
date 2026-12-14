@@ -29,6 +29,14 @@ namespace AkilliAydinlatma
 
         public static string OyunAdi(string oyun) => oyun == Tahmin ? "Tahmin Et!" : "Lamba Ustası";
 
+        // Tabloya girince LUMA'nın tebriği (iki oyunda ortak); 1..EnFazlaKayit hâlleri ses önbelleğine iner
+        public static string TebrikMetni(int sira) => $"Tebrikler! Puan tablosunda {sira}. sıradasınız.";
+
+        public static IEnumerable<string> SabitCumleler()
+        {
+            for (int sira = 1; sira <= EnFazlaKayit; sira++) yield return TebrikMetni(sira);
+        }
+
         // ---- Saf fonksiyonlar ----
 
         public static string AdiTemizle(string ad)

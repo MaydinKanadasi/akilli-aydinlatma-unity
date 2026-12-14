@@ -1,4 +1,4 @@
-# Bilgisayar Grafiklerinin Temelleri – Sunum Planı (Çarşamba, 9 Aralık 2026)
+# Bilgisayar Grafiklerinin Temelleri – Sunum Planı (Çarşamba, 16 Aralık 2026)
 
 Süre: 5–10 dk (hedef **8 dk**, sorulara 2 dk pay). Sunum kendi Mac'inden, Unity uygulamasıyla canlı demo + birkaç slayt.
 Dersin vurgusu: **anahtar kare animasyonu**, **ışıklandırma ve gölgelendirme**; ayrıca **LLM** entegrasyonu şart.
@@ -80,10 +80,10 @@ t ← SMOOTHSTEP(0, 1, geçenSüre / 3 sn)                      // 3t² − 2t³
 
 ## Sunumdan önce yapılacaklar
 
-- [ ] **macOS derlemesi** (editörsüz açılsın; Unity kapalıyken batchmode ile Claude yapar) ve bir kez baştan sona deneme.
+- [x] **macOS derlemesi**: Dock'taki *Akıllı Aydınlatma* uygulaması (14 Aralık'ta yeniden derlendi). Sunumdan önce bir kez baştan sona deneme.
 - [ ] **Yedek video**: kamera turu + ışık demosu + LUMA'nın komut uyguladığı an (QuickTime ekran kaydı). İnternet yoksa LUMA cevap veremez.
-- [ ] **LUMA ses önbelleği**: demo cümlelerini bir kez çalıştır (ses bilgisayarda kalır); Tahmin Et! sorularını bir kez oyna.
+- [ ] **LUMA ses önbelleği**: Hakkında → *Eksik sesleri indir* (bütün sabit cümleler, Tahmin Et! sonuçları ve puan tablosu tebrikleri dahil; dakikada en fazla 6, bitene kadar bekle). Sohbet cevapları ve senaryo/Bütün gece sesli özetleri internet ister.
 - [ ] **Puan tablosunu temizle** (Oyunlar → Puan tablosu → Tabloyu temizle).
 - [ ] Unity editöründe Animation penceresini önceden aç: Yaya ve LUMA klipleri hazır dursun (menü: *Akıllı Aydınlatma → Animation Penceresini Alta Yerleştir*).
-- [ ] Slaytlar (5 adet) ve bloom açık/kapalı görüntüleri.
+- [x] Slaytlar (5 adet): `Sunum/AkilliAydinlatma-GrafikSunumu.pptx`.
 - [ ] Bir prova (süre tut).

@@ -288,6 +288,7 @@ namespace AkilliAydinlatma
             foreach (var c in SenaryoAnlatici.SabitCumleler()) yield return c;
             foreach (var c in OyunModu.SabitCumleler()) yield return c;
             foreach (var c in TahminModu.SabitCumleler()) yield return c;
+            foreach (var c in PuanTablosu.SabitCumleler()) yield return c;
         }
 
         void SesOnbellegiIsitVeyaDurdur()
