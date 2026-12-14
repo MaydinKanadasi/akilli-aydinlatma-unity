@@ -104,5 +104,77 @@ namespace AkilliAydinlatma.Tests
             }
             finally { Object.DestroyImmediate(sim.gameObject); }
         }
+
+        // LUMA "Otoyol senaryosunu başlat" deyince: enerji ve süre sıfırlanır, senaryonun çarpanı, gece, yol boş
+        [Test]
+        public void EylemleriUygula_SenaryoBaslatir()
+        {
+            var go = new GameObject("TestSim");
+            var sim = go.AddComponent<SimulasyonYoneticisi>();
+            var kontrol = go.AddComponent<SenaryoKontrol>();
+            try
+            {
+                sim.SetNight(false);
+                sim.Spawn(50);
+                sim.Advance(5);
+                sim.SetPaused(true);
+                var c = SohbetIstemcisi.CevabiCoz(
+                    "{\"reply\":\"\",\"actions\":[{\"name\":\"start_scenario\",\"args\":{\"id\":\"otoyol\"}}," +
+                    "{\"name\":\"start_scenario\",\"args\":{\"id\":\"yok\"}}]}");
+                var etiketler = SohbetIstemcisi.EylemleriUygula(c.actions, sim);
+                CollectionAssert.AreEqual(new[] { "Senaryo başladı: Otoyol" }, etiketler, "Bilinmeyen senaryo yok sayılır");
+                Assert.AreSame(Senaryolar.Otoyol, kontrol.Oynatici.Aktif);
+                Assert.IsTrue(sim.IsNight);
+                Assert.IsFalse(sim.Paused);
+                Assert.AreEqual(Senaryolar.Otoyol.VarsayilanCarpan, sim.TimeScale);
+                Assert.AreEqual(0, sim.NesneSayisi);
+                Assert.AreEqual(0, sim.SmartWh, 1e-12);
+                Assert.AreEqual(0, sim.NormalWh, 1e-12);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void IstekGovdesi_BaglamVeSenaryoSonuclari()
+        {
+            var mesajlar = new List<SohbetMesaji> { new SohbetMesaji(SohbetRolu.Kullanici, "Otoyolda neden az tasarruf var?") };
+            var b = new SohbetBaglami
+            {
+                Mod = "senaryo", AktifSenaryo = Senaryolar.Otoyol, Gonderilen = 3, SenaryoGecenSn = 12.5,
+                Sonuclar = new[] { new SenaryoSonucu("otoyol", "Otoyol", 10, 0, 1, 60, 3.5, 4.2, 90, 130) },
+            };
+            string g = SohbetIstemcisi.IstekGovdesi(mesajlar, BosGece, 0, 0, 0, 1, false, b);
+            StringAssert.Contains("\"paused\":false},\"context\":{\"mode\":\"senaryo\",\"scenario\":{\"id\":\"otoyol\",\"name\":\"Otoyol\",\"sent\":3,\"total\":" +
+                                  Senaryolar.Otoyol.Adimlar.Length + ",\"elapsedSec\":12.5}", g);
+            StringAssert.EndsWith("\"scenarioResults\":[{\"id\":\"otoyol\",\"name\":\"Otoyol\",\"cars\":10,\"pedestrians\":0," +
+                                  "\"carSpeedMinKmh\":90,\"carSpeedMaxKmh\":130,\"durationSec\":60,\"timeScale\":1,\"smartWh\":3.5,\"normalWh\":4.2}]}}", g);
+            // Bağlamsız gövde eskisi gibi (web sözleşmesi değişmez)
+            StringAssert.EndsWith("\"paused\":false}}", SohbetIstemcisi.IstekGovdesi(mesajlar, BosGece, 0, 0, 0, 1, false));
+        }
+
+        // Senaryo sonuçları kodla, sabit adımla hesaplanır: iki kez hesaplanınca birebir aynı; canlı oynatma ölçümüyle uyumlu
+        [Test]
+        public void SenaryoSonuclari_SabitVeOlcumleUyumlu()
+        {
+            var a = SenaryoHesabi.Hesapla(Senaryolar.Otoyol);
+            var b = SenaryoHesabi.Hesapla(Senaryolar.Otoyol);
+            Assert.AreEqual(a.AkilliWh, b.AkilliWh, 0, "Aynı senaryo aynı sonuç");
+            Assert.AreEqual(a.NormalWh, b.NormalWh, 0);
+            // 14 Aralık ölçümü (30/60/120 FPS ve düzensiz): Gece yarısı %63,4, Okul çıkışı %52,8, Otoyol %16,7
+            Assert.AreEqual(16.7, a.TasarrufYuzde, 0.1);
+            Assert.AreEqual(63.4, SenaryoHesabi.Hesapla(Senaryolar.GeceYarisi).TasarrufYuzde, 0.1);
+            Assert.AreEqual(52.8, SenaryoHesabi.Hesapla(Senaryolar.OkulCikisi).TasarrufYuzde, 0.1);
+            Assert.AreEqual(10, a.Arac);
+            Assert.GreaterOrEqual(a.AracHizMin, 90);
+            Assert.LessOrEqual(a.AracHizMax, 130);
+
+            var hepsi = SenaryoHesabi.Hepsi();
+            Assert.AreEqual(Senaryolar.Hepsi.Count + 1, hepsi.Count, "3 senaryo + Bütün gece");
+            var gece = hepsi[hepsi.Count - 1];
+            Assert.AreEqual(SenaryoHesabi.ButunGeceKimlik, gece.Kimlik);
+            Assert.AreEqual(4000, gece.NormalWh, 1e-6, "Normal sistem 8 saat × 500 W");
+            Debug.Log($"[SohbetTestleri] Senaryo sonuçları: " + string.Join(" | ", System.Linq.Enumerable.Select(hepsi,
+                r => $"{r.Ad}: {r.Arac} araç {r.Yaya} yaya, {r.SureSn:0} sn, akıllı {r.AkilliWh:0.000} / normal {r.NormalWh:0.000} Wh, %{r.TasarrufYuzde:0.0}")));
+        }
     }
 }

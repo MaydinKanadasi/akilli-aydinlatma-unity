@@ -32,6 +32,18 @@ namespace AkilliAydinlatma
         public bool isNight;
         public bool paused;
         public int scale;
+        public string id; // start_scenario: senaryo kimliği (geceyarisi | cikis | otoyol)
+    }
+
+    // LUMA'ya durumla birlikte giden bağlam (yalnızca Unity): hangi modda olunduğu, çalışan senaryo ve
+    // kodla hesaplanan senaryo sonuçları. Böylece LUMA soruya özel, her seferinde aynı sayılarla cevap verir.
+    public sealed class SohbetBaglami
+    {
+        public string Mod = "serbest";          // serbest | senaryo
+        public Senaryo AktifSenaryo;            // null: çalışan senaryo yok
+        public int Gonderilen;                  // senaryoda yola giren nesne sayısı
+        public double SenaryoGecenSn;           // senaryonun başından beri simülasyon süresi
+        public IReadOnlyList<SenaryoSonucu> Sonuclar;
     }
 
     [Serializable]
@@ -57,7 +69,8 @@ namespace AkilliAydinlatma
         // ---- İstek gövdesi ----
 
         public static string IstekGovdesi(IReadOnlyList<SohbetMesaji> mesajlar, SystemState s, double smartWh,
-                                          double normalWh, double simTimeSec, int timeScale, bool paused)
+                                          double normalWh, double simTimeSec, int timeScale, bool paused,
+                                          SohbetBaglami baglam = null)
         {
             var sb = new StringBuilder(1024);
             sb.Append("{\"messages\":[");
@@ -95,8 +108,48 @@ namespace AkilliAydinlatma
               .Append(",\"simTimeSec\":").Append(Sayi(simTimeSec))
               .Append(",\"timeScale\":").Append(timeScale.ToString(CultureInfo.InvariantCulture))
               .Append(",\"paused\":").Append(paused ? "true" : "false")
-              .Append("}}");
+              .Append('}');
+            if (baglam != null) Baglam(sb, baglam);
+            sb.Append('}');
             return sb.ToString();
+        }
+
+        static void Baglam(StringBuilder sb, SohbetBaglami b)
+        {
+            sb.Append(",\"context\":{\"mode\":");
+            Metin(sb, b.Mod);
+            sb.Append(",\"scenario\":");
+            if (b.AktifSenaryo == null) sb.Append("null");
+            else
+            {
+                sb.Append("{\"id\":");
+                Metin(sb, b.AktifSenaryo.Kimlik);
+                sb.Append(",\"name\":");
+                Metin(sb, b.AktifSenaryo.Ad);
+                sb.Append(",\"sent\":").Append(b.Gonderilen.ToString(CultureInfo.InvariantCulture))
+                  .Append(",\"total\":").Append(b.AktifSenaryo.Adimlar.Length.ToString(CultureInfo.InvariantCulture))
+                  .Append(",\"elapsedSec\":").Append(Sayi(b.SenaryoGecenSn)).Append('}');
+            }
+            sb.Append(",\"scenarioResults\":[");
+            if (b.Sonuclar != null)
+                for (int i = 0; i < b.Sonuclar.Count; i++)
+                {
+                    var r = b.Sonuclar[i];
+                    if (i > 0) sb.Append(',');
+                    sb.Append("{\"id\":");
+                    Metin(sb, r.Kimlik);
+                    sb.Append(",\"name\":");
+                    Metin(sb, r.Ad);
+                    sb.Append(",\"cars\":").Append(r.Arac.ToString(CultureInfo.InvariantCulture))
+                      .Append(",\"pedestrians\":").Append(r.Yaya.ToString(CultureInfo.InvariantCulture))
+                      .Append(",\"carSpeedMinKmh\":").Append(Sayi(r.AracHizMin))
+                      .Append(",\"carSpeedMaxKmh\":").Append(Sayi(r.AracHizMax))
+                      .Append(",\"durationSec\":").Append(Sayi(r.SureSn))
+                      .Append(",\"timeScale\":").Append(r.Carpan.ToString(CultureInfo.InvariantCulture))
+                      .Append(",\"smartWh\":").Append(Sayi(r.AkilliWh))
+                      .Append(",\"normalWh\":").Append(Sayi(r.NormalWh)).Append('}');
+                }
+            sb.Append("]}");
         }
 
         static void Nesne(StringBuilder sb, TrackedObject o) =>
@@ -167,6 +220,12 @@ namespace AkilliAydinlatma
                     case "set_paused": sim.SetPaused(a.paused); break;
                     case "set_time_scale": sim.SetTimeScale(a.scale); break;
                     case "reset_energy": sim.ResetEnergy(); break;
+                    case "start_scenario":
+                        var senaryo = Senaryolar.Bul(a.id);
+                        var kontrol = sim.GetComponent<SenaryoKontrol>();
+                        if (senaryo == null || kontrol == null) continue;
+                        kontrol.SifirdanBaslat(senaryo);
+                        break;
                     default: continue; // bilinmeyen komut yok sayılır
                 }
                 uygulanan.Add(EylemYaz(e));
@@ -187,6 +246,7 @@ namespace AkilliAydinlatma
                 case "set_paused": return a.paused ? "Duraklatıldı" : "Devam ediyor";
                 case "set_time_scale": return $"Zaman çarpanı {a.scale}x";
                 case "reset_energy": return "Enerji sıfırlandı";
+                case "start_scenario": return $"Senaryo başladı: {Senaryolar.Bul(a.id)?.Ad ?? a.id}";
                 default: return e.name;
             }
         }

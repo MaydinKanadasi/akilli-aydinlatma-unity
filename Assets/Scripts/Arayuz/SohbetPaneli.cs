@@ -176,12 +176,17 @@ namespace AkilliAydinlatma
             LumaDusunsun();
 
             string govde = SohbetIstemcisi.IstekGovdesi(gecmis, sim.State, sim.SmartWh, sim.NormalWh,
-                sim.SimTimeSec, sim.TimeScale, sim.Paused);
+                sim.SimTimeSec, sim.TimeScale, sim.Paused, Baglam());
             StartCoroutine(SohbetIstemcisi.Gonder(govde,
                 cevap =>
                 {
                     var eylemler = cevap.actions ?? new SohbetEylemi[0];
-                    var uygulanan = SohbetIstemcisi.EylemleriUygula(eylemler, sim, out bool nesneGonderildi);
+                    // Komutla başlayan senaryonun tanıtımı LUMA'nın cevabından sonra okunsun (SenaryoAnlatici bekletir)
+                    CevapUygulaniyor = true;
+                    List<string> uygulanan;
+                    bool nesneGonderildi;
+                    try { uygulanan = SohbetIstemcisi.EylemleriUygula(eylemler, sim, out nesneGonderildi); }
+                    finally { CevapUygulaniyor = false; }
                     string yanit = string.IsNullOrWhiteSpace(cevap.reply) ? "Tamam." : cevap.reply;
                     gecmis.Add(new SohbetMesaji(SohbetRolu.Asistan, yanit));
                     Balon(SohbetRolu.Asistan, yanit, uygulanan);
@@ -215,6 +220,25 @@ namespace AkilliAydinlatma
 
         // Başka betiklerin LUMA'ya söylettiği cümleler (senaryo anlatımı): balonda yazılır ve sesli okunur,
         // sohbet geçmişine girmez. LUMA bir cevap beklerken susar.
+        // LUMA'nın sunucudan dönen komutları uygularken true (senaryo tanıtımı o sırada araya girmez)
+        public static bool CevapUygulaniyor { get; private set; }
+
+        // LUMA'ya giden bağlam: mod, çalışan senaryo ve kodla hesaplanan senaryo sonuçları
+        SohbetBaglami Baglam()
+        {
+            var b = new SohbetBaglami { Sonuclar = SenaryoHesabi.Hepsi() };
+            var kontrol = GetComponent<SenaryoKontrol>();
+            var o = kontrol != null ? kontrol.Oynatici : null;
+            if (o?.Aktif != null)
+            {
+                b.Mod = "senaryo";
+                b.AktifSenaryo = o.Aktif;
+                b.Gonderilen = o.Gonderilen;
+                b.SenaryoGecenSn = o.GecenSn(sim);
+            }
+            return b;
+        }
+
         public void LumaSoylesin(string metin)
         {
             if (bekliyor || balon == null) return;
